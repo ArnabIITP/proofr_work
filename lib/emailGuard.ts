@@ -9,7 +9,7 @@ export function validateSandboxSend(input:TestSendInput,founders:Founder[]):stri
  const to=normalizeEmail(input.to||"");
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to))return "Enter a valid email address for the self-test preview.";
  if(isFounderAddress(to,founders))return "This address appears in the founder contact dataset and is blocked from the self-test route.";
- if(!input.subject.trim()||input.subject.length>180)return "Subject must contain 1–180 characters.";
- if(!input.body.trim()||input.body.length>12000)return "Message must contain 1–12,000 characters.";
+ if(!input.subject.trim()||input.subject.length>180)return "Subject must contain 1-180 characters.";
+ if(!input.body.trim()||input.body.length>12000)return "Message must contain 1-12,000 characters.";
  return null;
 }
