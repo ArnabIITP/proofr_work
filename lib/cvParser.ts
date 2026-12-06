@@ -498,7 +498,8 @@ function cleanProjectTitle(value:string):{name:string;details:string} {
   else segments.pop();
 
   if(!segments.length)return {name:"",details:""};
-  return {name:cleanLine(segments[0]),details:segments.slice(1).join(" | ")};
+  const name=segments[0].replace(/\\s+(?:github|git\\s*hub|live\\s+url|live\\s+demo|live|demo|link|code|repo|repository|source|paper|website)\\s*$/i,"").trim();
+  return {name:cleanLine(name),details:segments.slice(1).join(" | ")};
 }
 
 function parseProjects(lines:string[]):ProjectEntry[] {
