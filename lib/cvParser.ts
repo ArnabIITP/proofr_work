@@ -24,7 +24,7 @@ const HEADINGS = [
   "selected research & technical projects","selected research and technical projects",
   "additional innovation & applied work","technical skills","skills","interests",
   "certifications","selected certifications","achievements","hackathons, competitions & awards",
-  "publications","research publications"
+  "publication","publications","research publications"
 ];
 
 const MONTH = "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)";
@@ -39,7 +39,7 @@ function headingKey(line:string):string {
 }
 
 function isHeading(line:string):boolean {
-  const key = headingKey(line.replace(/:$/,""));
+  const key = headingKey(line.replace(/\s*\(continued\)\s*$/i,"").replace(/:$/,""));
   return HEADINGS.some((heading) => headingKey(heading) === key);
 }
 
@@ -176,10 +176,14 @@ export function parseCvText(raw:string,sourceName:string,pageCount?:number,docum
   const profileLines = sectionLines(lines,/^(profile|summary|about)\s*:?\s*$/i);
   const educationLines = sectionLines(lines,/^(education|academic background|academic qualifications)\s*:?\s*$/i);
   const experienceLines = sectionLines(lines,/^(experience|work experience|professional experience|research experience|research\s*&\s*professional\s*experience|research and professional experience|internships?|internship experience)\s*:?\s*$/i);
-  const projectLines = [
-    ...sectionLines(lines,/^(selected research\s*&\s*technical projects|selected research and technical projects|projects|selected projects)\s*:?\s*$/i),
-    ...sectionLines(lines,/^(additional innovation\s*&\s*applied work)\s*:?\s*$/i)
-  ];
+  const projectLines:string[] = [];
+  const projectHeading = /^(selected research\s*&\s*technical projects|selected research and technical projects|projects|selected projects|additional innovation\s*&\s*applied work)(?:\s*\(continued\))?\s*:?\s*$/i;
+  for (let index = 0; index < lines.length; index += 1) {
+    if (!projectHeading.test(lines[index].trim().replace(/:$/,""))) continue;
+    for (let cursor = index + 1; cursor < lines.length && !isHeading(lines[cursor]); cursor += 1) {
+      projectLines.push(lines[cursor]);
+    }
+  }
 
   const educationEntries = parseEducation(educationLines);
   const experienceEntries = parseExperiences(experienceLines);

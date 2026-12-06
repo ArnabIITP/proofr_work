@@ -53,14 +53,23 @@ function cosine(left:string,right:string,df:Map<string,number>,documents:number)
  return nA&&nB?Math.max(0,Math.min(1,dot/(Math.sqrt(nA)*Math.sqrt(nB)))):0;
 }
 function founderText(f:Founder):string{return[f.about,f.focusHook,f.founderBackground,f.sector,...f.skills,...f.interests].join(" ");}
-function candidateText(p:CandidateProfile):string{return[p.headline,p.education,p.experience,...p.skills,...p.interests,...p.preferredSectors].join(" ");}
+function candidateText(p:CandidateProfile):string{
+ const education=p.educationEntries.map(entry=>[entry.degree,entry.institution,entry.details].join(" ")).join(" ");
+ const experience=p.experienceEntries.map(entry=>[entry.role,entry.organization,entry.description].join(" ")).join(" ");
+ const projects=p.projects.map(project=>[project.name,project.description].join(" ")).join(" ");
+ return[p.headline,p.summary,p.currentRole,p.education,education,p.experience,experience,projects,...p.skills,...p.interests,...p.preferredSectors].join(" ");
+}
 function knownStage(stage:string):boolean{return Boolean(stage.trim())&&!["undisclosed","not stated","unknown","not available"].includes(stage.trim().toLowerCase());}
 export function rankFounders(profile:CandidateProfile,founders:Founder[]):FounderMatch[]{
  const docs=founders.map(founderText),df=computeDocumentFrequencies(docs);
- const profileBackground=[profile.experience,profile.headline].join(" ");
+ const profileBackground=[
+  profile.experience,profile.headline,profile.summary,profile.currentRole,
+  ...profile.experienceEntries.map(entry=>[entry.role,entry.organization,entry.description].join(" ")),
+  ...profile.projects.map(project=>[project.name,project.description].join(" "))
+ ].join(" ");
  const profileInterests=[...profile.interests,...profile.preferredSectors,profile.headline].join(" ");
  return founders.map((founder,index)=>{
-  const matchedSkills=founder.skills.filter(skill=>overlap(skill,[...profile.skills,profile.headline,profile.experience].join(" ")).length>0);
+  const matchedSkills=founder.skills.filter(skill=>overlap(skill,[...profile.skills,profile.headline,profile.summary,profile.experience,...profile.projects.map(project=>project.name+" "+project.description)].join(" ")).length>0);
   const matchedInterests=founder.interests.filter(interest=>overlap(interest,profileInterests).length>0);
   const candidateDomain=canonicalTags([profileBackground]),founderDomain=canonicalTags([founder.founderBackground,founder.about,...founder.skills]);
   const matchedBackground=[...candidateDomain].filter(word=>founderDomain.has(word)&&word.length>3).slice(0,5);
