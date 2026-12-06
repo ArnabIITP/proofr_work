@@ -43,7 +43,7 @@ export default function WelcomeView({onUpload,onManual,onSample}:Props) {
           <p className="welcome-lede">Bring your experience. We’ll surface Indian startups where your background has something meaningful in common with the people building them.</p>
           <div className="welcome-points">
             <div><span>01</span><p><b>Start with your story</b><small>Upload a CV or build your profile in a few minutes.</small></p></div>
-            <div><span>02</span><p><b>See the reason behind every match</b><small>Skills, experience and interests — not just a mystery score.</small></p></div>
+            <div><span>02</span><p><b>See the reason behind every match</b><small>Skills, experience and interests, not just a mystery score.</small></p></div>
             <div><span>03</span><p><b>Write with context</b><small>Review every draft. Nothing is sent to a founder.</small></p></div>
           </div>
         </section>

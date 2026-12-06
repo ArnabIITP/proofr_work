@@ -131,7 +131,7 @@ export default function ProfileView({profile,onChange,error,onClearError,onLoadS
 
   function removeExperience(index:number) {
     const experienceEntries=profile.experienceEntries.filter((_,i)=>i!==index);
-    onChange({...profile,experienceEntries,experience:experienceEntries.map((entry)=>[entry.role,entry.organization,entry.startDate,entry.endDate,entry.description].filter(Boolean).join(" — ")).join("; "),currentRole:experienceEntries.find((entry)=>entry.current)?.role||""});
+    onChange({...profile,experienceEntries,experience:experienceEntries.map((entry)=>[entry.role,entry.organization,entry.startDate,entry.endDate,entry.description].filter(Boolean).join(" | ")).join("; "),currentRole:experienceEntries.find((entry)=>entry.current)?.role||""});
   }
 
   const fields:Array<{key:TextField;label:string;hint:string;kind?:"email"|"tel"|"url";multiline?:boolean}> = [
