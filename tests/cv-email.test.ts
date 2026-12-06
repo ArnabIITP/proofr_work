@@ -277,7 +277,7 @@ test("Overleaf style CV parses PUA contacts, tabular education, entry bullets, s
   assert.equal(result.educationEntries[0].institution,"Indian Institute of Technology, Patna");
   assert.equal(result.educationEntries[0].startDate,"2024");
   assert.equal(result.educationEntries[0].endDate,"2028");
-  assert.match(result.educationEntries[0].details,/9.18\\/10/);
+  assert.match(result.educationEntries[0].details,/9.18\/10/);
   assert.equal(result.experienceEntries.length,3);
   assert.deepEqual(result.experienceEntries.map(entry=>entry.organization),["Krutrim AI Labs","Razorpay","TCS Research"]);
   assert.deepEqual(result.experienceEntries.map(entry=>entry.role),["Machine Learning Intern","Software Engineering Intern","Research Assistant"]);
@@ -309,7 +309,7 @@ test("education table rows skip column labels and GPA or percentage values never
   const result=parseCvText(resume,"education-table.txt");
   assert.equal(result.educationEntries.length,2);
   assert.equal(result.educationEntries[0].institution,"National Institute of Technology, Durgapur");
-  assert.match(result.educationEntries[0].details,/9.18\\/10/);
+  assert.match(result.educationEntries[0].details,/9.18\/10/);
   assert.equal(result.educationEntries[1].institution,"Central Board of Secondary Education");
   assert.match(result.educationEntries[1].details,/95%/);
   assert.doesNotMatch(result.educationEntries[1].institution,/95%/);
