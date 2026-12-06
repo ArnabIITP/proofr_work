@@ -189,7 +189,7 @@ function isRoleHeader(line:string):boolean {
 function looksLikeOrganizationHeader(line:string):boolean {
   const value=cleanLine(line);
   if(value.length<2||value.length>100||/[.!?]$/.test(value))return false;
-  if(/^(?:built|developed|worked|implemented|created|designed|achieved|combined|benchmarked|deployed|trained|evaluated|launched|integrated|led|contributed|used|leveraged|responsible for|worked on|helped|supported|collaborated)\\b/i.test(value))return false;
+  if(/^(?:built|developed|worked|implemented|created|designed|achieved|combined|benchmarked|deployed|trained|evaluated|launched|integrated|led|contributed|used|leveraged|responsible for|worked on|helped|supported|collaborated)\b/i.test(value))return false;
   if(/^(?:i |we |my |our )/i.test(value))return false;
   return true;
 }
@@ -205,6 +205,8 @@ function headerSegments(value:string):string[] {
       expanded.push(...part.split(/\s+(?:at|@)\s+/i).map((piece)=>piece.trim()).filter(Boolean));
     }else if(/\s+-\s+/.test(part)&&ROLE_PATTERN.test(part)){
       expanded.push(...part.split(/\s+-\s+/).map((piece)=>piece.trim()).filter(Boolean));
+    }else if(/\s+\/\s+/.test(part)&&ROLE_PATTERN.test(part)){
+      expanded.push(...part.split(/\s+\/\s+/).map((piece)=>piece.trim()).filter(Boolean));
     }else{
       expanded.push(part);
     }
