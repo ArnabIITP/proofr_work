@@ -283,7 +283,7 @@ function parseExperienceRoleLine(value:string):{role:string;location:string;advi
   if(!rolePart)return null;
   let commaOrganization="";
   if(rolePart.includes(",")){
-    const commaParts=rolePart.split(/\\s*,\\s*/).map((part)=>part.trim()).filter(Boolean);
+    const commaParts=rolePart.split(/\s*,\s*/).map((part)=>part.trim()).filter(Boolean);
     if(commaParts.length>1&&ROLE_PATTERN.test(commaParts[0])){
       rolePart=commaParts[0];
       commaOrganization=commaParts.slice(1).filter((part)=>!isLocation(part)&&!extractDateRange(part)).join(", ");
@@ -562,7 +562,7 @@ function normalizeUrl(value:string):string {
 }
 
 function extractLinks(rawLinks:string[],text:string):{linkedinUrl:string;githubUrl:string;websiteUrl:string} {
-  const fromText=text.match(/(?:https?:\/\/|www\.)?(?:linkedin\.com\/in\/[a-z0-9_%./-]+|github\.com\/[a-z0-9_.-]+(?:\/[a-z0-9_.-]+)?|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s|,;]*)?)/ig)||[];
+  const fromText=text.match(/(?<!@)(?:https?:\/\/|www\.)?(?:linkedin\.com\/in\/[a-z0-9_%./-]+|github\.com\/[a-z0-9_.-]+(?:\/[a-z0-9_.-]+)?|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s|,;]*)?)/ig)||[];
   const candidates=[...rawLinks,...fromText].map(normalizeUrl).filter(Boolean);
   const unique=Array.from(new Set(candidates));
 
