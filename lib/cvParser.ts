@@ -144,9 +144,9 @@ function parseEducation(lines:string[]):EducationEntry[] {
     let dateLineIndex=-1;
     let dates=extractDateRange(line);
     if(!dates){
-      for(let distance=1;distance<=2;distance+=1){
-        const candidate=index+distance;
-        if(candidate>=clean.length||DEGREE_PATTERN.test(clean[candidate]))break;
+      const dateCandidates=[index+1,index+2,index-1,index-2];
+      for(const candidate of dateCandidates){
+        if(candidate<0||candidate>=clean.length||DEGREE_PATTERN.test(clean[candidate]))continue;
         const found=extractDateRange(clean[candidate]);
         if(found){dates=found;dateLineIndex=candidate;break;}
       }

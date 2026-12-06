@@ -21,11 +21,11 @@ test("CV parser structures name, links, education, experience and domain signals
     "Computer science student working on computer vision and robotics.",
     "EDUCATION",
     "B.S. Computer Science | Example Institute of Technology",
-    "2022–2026 (expected) | CGPA: 9.2/10",
+    "2022-2026 (expected) | CGPA: 9.2/10",
     "RESEARCH & PROFESSIONAL EXPERIENCE",
-    "Research Intern | Example Robotics Lab Sep 2025–Present | Remote",
+    "Research Intern | Example Robotics Lab Sep 2025-Present | Remote",
     "Built a PyTorch computer vision prototype for manipulation.",
-    "Data Analyst Intern | Sample Analytics Apr 2024–May 2024 | Bengaluru",
+    "Data Analyst Intern | Sample Analytics Apr 2024-May 2024 | Bengaluru",
     "Created SQL and Python dashboards.",
     "TECHNICAL SKILLS",
     "Python, PyTorch, ROS, PostgreSQL, GitHub Actions",
@@ -86,4 +86,140 @@ test("CV parser does not mistake R&D for R language but detects explicit languag
   assert.ok(result.skills.includes("C++"));
   assert.ok(result.skills.includes("C#"));
   assert.ok(result.skills.includes("Python"));
+});
+
+
+test("pipe-form resume produces multiple education, experience and project cards",()=>{
+  const resume=[
+    "Email: ananya.rao@example.com",
+    "Phone: +91 98765 43210",
+    "ANANYA RAO",
+    "Full Stack and Machine Learning Engineer | LinkedIn: linkedin.com/in/ananya-rao | GitHub: github.com/ananyarao",
+    "EDUCATION",
+    "National Institute of Technology Karnataka",
+    "B.Tech Computer Science and Engineering | 2020 - 2024",
+    "CGPA: 9.1/10. Coursework: Data Structures, Machine Learning",
+    "University of Hyderabad",
+    "M.Tech Artificial Intelligence | 2024 - 2026",
+    "GPA: 9.2/10",
+    "EXPERIENCE",
+    "Machine Learning Intern | Krutrim AI Labs | May 2025 - Aug 2025 | Bengaluru",
+    "- Built evaluation pipelines for retrieval and classification models.",
+    "Full Stack Engineering Intern | Razorpay | May 2024 - Jul 2024 | Bengaluru",
+    "- Built internal workflow screens and API integrations.",
+    "Research Assistant | Vision Lab | Jan 2023 - Dec 2023 | Hyderabad",
+    "- Evaluated vision models on a curated benchmark.",
+    "Software Developer Intern | Campus Labs | May 2022 - Aug 2022 | Mangaluru",
+    "- Developed a dashboard for lab inventory.",
+    "PROJECTS",
+    "Research Paper Discovery | Python, FastAPI, PostgreSQL",
+    "- Built a searchable paper catalogue with saved filters.",
+    "Smart Invoice Review | React, Node.js, OCR",
+    "- Created a review queue for extracted invoice fields.",
+    "Edge Vision Monitor | PyTorch, OpenCV, Docker",
+    "- Deployed a compact image classification pipeline."
+  ].join("\n");
+
+  const result=parseCvText(resume,"ananya-resume.txt",2);
+  assert.equal(result.name,"ANANYA RAO");
+  assert.equal(result.email,"ananya.rao@example.com");
+  assert.match(result.phone,/98765 43210/);
+  assert.equal(result.linkedinUrl,"https://linkedin.com/in/ananya-rao");
+  assert.equal(result.githubUrl,"https://github.com/ananyarao");
+  assert.equal(result.educationEntries.length,2);
+  assert.equal(result.educationEntries[0].institution,"National Institute of Technology Karnataka");
+  assert.equal(result.educationEntries[1].degree,"M.Tech Artificial Intelligence");
+  assert.equal(result.experienceEntries.length,4);
+  assert.equal(result.experienceEntries[0].role,"Machine Learning Intern");
+  assert.equal(result.experienceEntries[0].organization,"Krutrim AI Labs");
+  assert.equal(result.experienceEntries[0].startDate,"May 2025");
+  assert.equal(result.experienceEntries[1].organization,"Razorpay");
+  assert.equal(result.experienceEntries[2].organization,"Vision Lab");
+  assert.equal(result.experienceEntries[3].organization,"Campus Labs");
+  assert.equal(result.projects.length,3);
+  assert.equal(result.projects[0].name,"Research Paper Discovery");
+  assert.match(result.projects[0].description,/Python, FastAPI, PostgreSQL/);
+});
+
+test("non-pipe LaTeX resume structures four two-line roles, two degrees and three projects",()=>{
+  const resume=[
+    "KABIR SHARMA",
+    "Final-year computer science student focused on applied AI systems",
+    "kabir.sharma@example.com  +91 99887 76655  linkedin.com/in/kabir-sharma  github.com/kabirsharma",
+    "EDUCATION",
+    "Indian Institute of Technology Bombay",
+    "M.Tech Computer Science",
+    "2022 - 2024",
+    "CGPA: 9.3/10",
+    "National Institute of Technology Tiruchirappalli",
+    "B.Tech Information Technology",
+    "2018 - 2022",
+    "Coursework: Algorithms, Databases, Distributed Systems",
+    "WORK EXPERIENCE",
+    "Orion AI Systems",
+    "Machine Learning Engineer",
+    "January 2024 - December 2024",
+    "- Trained ranking models and built evaluation dashboards.",
+    "Razorpay",
+    "Full-Stack Engineering Intern",
+    "June 2023 - August 2023",
+    "- Implemented API endpoints and React admin workflows.",
+    "Cohere India",
+    "Research Assistant",
+    "January 2023 - May 2023",
+    "- Evaluated retrieval systems for domain-specific question answering.",
+    "Open Source Fellowship",
+    "Software Developer",
+    "June 2022 - December 2022",
+    "- Maintained Python tooling and automated regression checks.",
+    "SELECTED RESEARCH & TECHNICAL PROJECTS",
+    "Invoice Risk Detector | Python, XGBoost, FastAPI",
+    "- Built a service that classifies and explains suspicious invoice patterns.",
+    "Research Copilot | Next.js, TypeScript, PostgreSQL",
+    "- Indexed papers and exposed filters through a small web interface.",
+    "Edge Device Monitor | PyTorch, OpenCV, Docker",
+    "- Profiled a lightweight vision model on edge hardware."
+  ].join("\n");
+
+  const result=parseCvText(resume,"kabir-overleaf.txt",2);
+  assert.equal(result.name,"KABIR SHARMA");
+  assert.equal(result.educationEntries.length,2);
+  assert.equal(result.educationEntries[0].institution,"Indian Institute of Technology Bombay");
+  assert.equal(result.educationEntries[0].startDate,"2022");
+  assert.equal(result.educationEntries[1].degree,"B.Tech Information Technology");
+  assert.equal(result.experienceEntries.length,4);
+  assert.equal(result.experienceEntries[0].role,"Machine Learning Engineer");
+  assert.equal(result.experienceEntries[0].organization,"Orion AI Systems");
+  assert.equal(result.experienceEntries[0].endDate,"December 2024");
+  assert.equal(result.experienceEntries[1].organization,"Razorpay");
+  assert.equal(result.experienceEntries[2].organization,"Cohere India");
+  assert.equal(result.experienceEntries[3].organization,"Open Source Fellowship");
+  assert.equal(result.projects.length,3);
+  assert.equal(result.projects[1].name,"Research Copilot");
+  assert.match(result.projects[1].description,/Next.js, TypeScript, PostgreSQL/);
+  assert.equal(result.linkedinUrl,"https://linkedin.com/in/kabir-sharma");
+  assert.equal(result.githubUrl,"https://github.com/kabirsharma");
+});
+
+test("candidate name detection skips leading contact lines and bare social links are normalised",()=>{
+  const resume=[
+    "Email: person@example.com",
+    "Phone: +91 91234 56789",
+    "Aarav Mehta",
+    "AI Product Engineer",
+    "linkedin.com/in/aarav-mehta",
+    "github.com/aaravmehta",
+    "EDUCATION",
+    "B.Tech Computer Science",
+    "National Institute of Technology Calicut | 2020 - 2024",
+    "EXPERIENCE",
+    "Software Engineer Intern, Sample Systems, 2023 - 2024",
+    "Built an internal search dashboard."
+  ].join("\n");
+  const result=parseCvText(resume,"contact-first.txt");
+  assert.equal(result.name,"Aarav Mehta");
+  assert.equal(result.email,"person@example.com");
+  assert.match(result.phone,/91234 56789/);
+  assert.equal(result.linkedinUrl,"https://linkedin.com/in/aarav-mehta");
+  assert.equal(result.githubUrl,"https://github.com/aaravmehta");
 });
