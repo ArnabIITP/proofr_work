@@ -3,9 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": {
-    "node": "24.x"
-  },
+  "engines": {"node": "24.x"},
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -19,6 +17,7 @@
     "lucide-react": "^0.468.0",
     "next": "^16.5.0",
     "nodemailer": "^10.6.3",
+    "pdfjs-dist": "5.2.133",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "unpdf": "^2.2.3"
@@ -30,7 +29,5 @@
     "tsx": "^4.23.0",
     "typescript": "^5.7.2"
   },
-  "allowScripts": {
-    "esbuild": true
-  }
+  "allowScripts": {"esbuild": true}
 }
