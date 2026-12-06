@@ -214,7 +214,7 @@ function parseEducation(lines:string[]):EducationEntry[] {
     const nextDegreeIndex=degreeIndices[position+1]??clean.length;
     const nearby:number[]=[];
     for(let cursor=Math.max(0,index-2);cursor<Math.min(clean.length,index+4)&&cursor<nextDegreeIndex;cursor+=1){
-      if(cursor!==index&&cursor!==institutionIndex)nearby.push(cursor);
+      if(cursor!==index)nearby.push(cursor);
     }
 
     let dates=extractDateRange(line);
@@ -279,12 +279,20 @@ function appendDescription(current:string,next:string):string {
 
 function parseExperienceRoleLine(value:string):{role:string;location:string;advisor:string;organization:string}|null {
   const parts=value.split(/\s*\|\s*/).map((part)=>part.trim()).filter(Boolean);
-  const rolePart=parts.find((part)=>isRoleTitle(part))||parts.find((part)=>ROLE_PATTERN.test(part));
+  let rolePart=parts.find((part)=>isRoleTitle(part))||parts.find((part)=>ROLE_PATTERN.test(part));
   if(!rolePart)return null;
+  let commaOrganization="";
+  if(rolePart.includes(",")){
+    const commaParts=rolePart.split(/\\s*,\\s*/).map((part)=>part.trim()).filter(Boolean);
+    if(commaParts.length>1&&ROLE_PATTERN.test(commaParts[0])){
+      rolePart=commaParts[0];
+      commaOrganization=commaParts.slice(1).filter((part)=>!isLocation(part)&&!extractDateRange(part)).join(", ");
+    }
+  }
   const separated=splitRoleAndAdvisor(rolePart);
   const otherParts=parts.filter((part)=>part!==rolePart);
   const location=otherParts.find(isLocation)||"";
-  const organization=otherParts.find((part)=>!isLocation(part)&&!extractDateRange(part)&&!DEGREE_PATTERN.test(part))||"";
+  const organization=commaOrganization||otherParts.find((part)=>!isLocation(part)&&!extractDateRange(part)&&!DEGREE_PATTERN.test(part))||"";
   return {role:separated.role,location,advisor:separated.advisor,organization};
 }
 
