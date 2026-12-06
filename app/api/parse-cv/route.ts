@@ -66,10 +66,8 @@ function checkPageLimit(pageCount:number):void {
 
 async function extractPdf(bytes:Uint8Array):Promise<{text:string;pageCount:number;links:string[]}> {
   const unpdf=await import("unpdf");
-  let document:Awaited<ReturnType<typeof unpdf.getDocumentProxy>>|null=null;
-
   try{
-    document=await unpdf.getDocumentProxy(bytes.slice(),{isEvalSupported:false});
+    const document=await unpdf.getDocumentProxy(bytes.slice());
     checkPageLimit(document.numPages);
 
     const pages:string[]=[];
@@ -116,10 +114,6 @@ async function extractPdf(bytes:Uint8Array):Promise<{text:string;pageCount:numbe
       pageCount:fallback.totalPages,
       links:[]
     };
-  }finally{
-    if(document){
-      try{await document.destroy();}catch(error){console.warn("PDF document cleanup failed",error);}
-    }
   }
 }
 

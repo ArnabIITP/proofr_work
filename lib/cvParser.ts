@@ -564,6 +564,7 @@ function normalizeUrl(value:string):string {
 function extractLinks(rawLinks:string[],text:string):{linkedinUrl:string;githubUrl:string;websiteUrl:string} {
   const linkText=text.replace(/(?:mailto:)?[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/ig," ");
   const fromText=linkText.match(/(?<!@)(?:https?:\/\/|www\.)?(?:linkedin\.com\/in\/[a-z0-9_%./-]+|github\.com\/[a-z0-9_.-]+(?:\/[a-z0-9_.-]+)?|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s|,;]*)?)/ig)||[];
+  const candidates=[...rawLinks,...fromText].map(normalizeUrl).filter(Boolean);
   const unique=Array.from(new Set(candidates));
 
   const linkedinUrl=unique.find((url)=>/linkedin\.com\/in\//i.test(url))||"";
