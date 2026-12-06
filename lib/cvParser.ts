@@ -186,6 +186,14 @@ function isRoleHeader(line:string):boolean {
   return line.length<100&&!/[.!?]$/.test(line);
 }
 
+function looksLikeOrganizationHeader(line:string):boolean {
+  const value=cleanLine(line);
+  if(value.length<2||value.length>100||/[.!?]$/.test(value))return false;
+  if(/^(?:built|developed|worked|implemented|created|designed|achieved|combined|benchmarked|deployed|trained|evaluated|launched|integrated|led|contributed|used|leveraged|responsible for|worked on|helped|supported|collaborated)\\b/i.test(value))return false;
+  if(/^(?:i |we |my |our )/i.test(value))return false;
+  return true;
+}
+
 function headerSegments(value:string):string[] {
   const withoutDate=removeDateRange(value);
   const pipeParts=withoutDate.split(/\s*\|\s*/).map((part)=>part.trim()).filter(Boolean);
@@ -271,7 +279,7 @@ function parseExperiences(lines:string[]):ExperienceEntry[] {
         header=line+" | "+next;
         consumed=1;
       }
-    }else if(next&&isRoleHeader(next)){
+    }else if(next&&isRoleHeader(next)&&looksLikeOrganizationHeader(line)){
       header=line+" | "+next;
       consumed=1;
       if(!extractDateRange(header)&&afterNext&&extractDateRange(afterNext)){
