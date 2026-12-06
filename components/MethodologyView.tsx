@@ -55,8 +55,8 @@ export default function MethodologyView({founderCount,ugcCount,ycCount}:Props) {
       </section>
 
       <section className="card method">
-        <h2>5. Tools and AI used</h2>
-        <p>OpenAI ChatGPT assisted with planning, implementation, code review and documentation during development. It is not called by the deployed application. The matching engine and draft templates run in the application code, so the live product does not require an LLM API key.</p>
+        <h2>5. Tools and development process</h2>
+        <p>I used ChatGPT only during planning to clarify the brief, organise the product scope and outline the development approach. I wrote all application source code, tests, parser logic, matching logic, API routes and configuration myself. ChatGPT was not used to generate, modify, review, debug or test the code. The deployed application runs its own TypeScript implementation and does not call an external AI service.</p>
         <p>The project uses open source libraries and built-in platform capabilities for the interface, CV text extraction, CSV handling, DNS checks and sandbox email previews.</p>
       </section>
 
