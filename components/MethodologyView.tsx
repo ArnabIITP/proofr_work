@@ -1,16 +1,99 @@
 "use client";
+
 import {ExternalLink} from "lucide-react";
-interface Props{founderCount:number;ugcCount:number;ycCount:number;}
-export default function MethodologyView({founderCount,ugcCount,ycCount}:Props){
- return <><div className="heading"><div><div className="eyebrow">ENGINEERING NOTES</div><h1>Methodology & transparency.</h1><p>Data provenance, ranking, contact validation, runtime behaviour and operational trade-offs.</p></div></div>
- <section className="card method"><h2>1. Approach</h2><p>FounderSignal is a candidate-to-founder discovery and outreach workspace. The flow is: build a candidate profile; rank relevant founders; inspect source-backed profiles; compose an editable message from grounded facts; and track a safe sandbox test. The application exposes relevance and provenance rather than sending mass outreach.</p></section>
- <section className="card method"><h2>2. Data sourcing</h2><p>The CSV contains <b>{founderCount} profiles</b>: <b>{ugcCount} UGC Bharat Innovates 2026 delegate records</b> and <b>{ycCount} Y Combinator company/founder records</b>. The UGC appendix publishes startup names, named delegates, designations, emails and phone numbers. Phone numbers were deliberately excluded. YC rows use official company/founder pages for roles, descriptions, batches and profile details. Source URLs are stored per record.</p><p>Financing stage is Undisclosed where no primary source reviewed states a round. An accelerator batch is not treated as a financing stage. Founder backgrounds include education/prior roles only when the reviewed source says so; otherwise the omission is explicit.</p><div className="source-links"><a href="https://www.ugc.gov.in/pdfnews/9774173_Bharat-Innovates-2026.pdf#page=143" target="_blank" rel="noreferrer">UGC delegate directory (printed p.143) <ExternalLink size={11}/></a><a href="https://www.ycombinator.com/companies/location/india" target="_blank" rel="noreferrer">YC India company directory <ExternalLink size={11}/></a><a href="https://www.ycombinator.com/companies/ressl-ai" target="_blank" rel="noreferrer">Ressl AI <ExternalLink size={11}/></a><a href="https://www.ycombinator.com/companies/bolna-ai" target="_blank" rel="noreferrer">Bolna AI <ExternalLink size={11}/></a><a href="https://www.ycombinator.com/companies/lab0" target="_blank" rel="noreferrer">Lab0 <ExternalLink size={11}/></a><a href="https://www.ycombinator.com/companies/redapto" target="_blank" rel="noreferrer">Redapto <ExternalLink size={11}/></a></div></section>
- <section className="card method"><h2>3. Email-finding method</h2><p>Public founder emails are copied only when an official source explicitly publishes the business contact. Records are labelled <b>Published / deliverability untested</b>. Publication does not prove a mailbox is live, the role is current, or that the person consents to unsolicited mail. The SatSure email is transcribed exactly as the UGC PDF prints it, without correcting the domain. Lab0's founders@lab0.ai is a company-level founder contact inbox, not a personal mailbox. Other YC emails remain blank where not publicly published.</p><p><b>Passive DNS:</b> node scripts/verify-domains.mjs resolves MX, root SPF TXT and _dmarc TXT records for each company domain. It identifies common providers from MX hostnames and writes JSON/CSV reports. Measured CI snapshot (6 Dec 2026, 06:07:11 UTC): 31/32 domains had MX; ahamune.com had no MX. Among MX-present domains, provider classifications were 17 Google Workspace, 9 Microsoft 365, 3 Zoho Mail and 2 custom/other. 27/32 had an SPF TXT record and 22/32 had a DMARC TXT record. These are record-presence checks only. The script performs no SMTP probing and no mailbox verification; DNS records cannot prove that an individual's mailbox exists or accepts mail.</p><p><b>Hunter estimate:</b> All-in-One Starter has 2,000 monthly credits and costs USD $49 month-to-month or $34/month billed yearly ($408 paid upfront). A named lookup uses 1 credit and an email verification 0.5 credits. Thus 1,000 finds plus 1,000 verifications use about 1,500 credits. For 10,000 new contacts/month, about 15,000 credits are required; Scale's 25,000-credit plan costs USD $299 monthly or $209/month equivalent on annual billing. Reconfirm provider prices before purchase.</p><div className="source-links"><a href="https://help.hunter.io/en/articles/6001212-hunter-all-in-one-outreach-plans" target="_blank" rel="noreferrer">Hunter plans and prices <ExternalLink size={11}/></a><a href="https://help.hunter.io/en/articles/11131690-pricing-plans-and-feature-faqs" target="_blank" rel="noreferrer">Hunter credit rules <ExternalLink size={11}/></a><a href="https://help.hunter.io/en/articles/15899247-email-verification-faqs" target="_blank" rel="noreferrer">Verification outcomes <ExternalLink size={11}/></a></div></section>
- <section className="card method"><h2>4. Matching and personalisation</h2><p>Ranking has two explainable parts. Structured overlap is capped at 60 points: skills (22), interests (12), experience/domain (10), education (6), sector (6), known financing stage (2) and location (2). Undisclosed stages receive zero stage points. TF-IDF cosine similarity contributes up to 40 points by comparing candidate headline, education, experience, skills and interests with founder description, focus hook, background, skills and interests.</p><p>Tokenisation uses exact normalized tokens and phrase/synonym canonicalisation (ML maps to machine learning, DL to deep learning, EV to electric vehicle). It does not use arbitrary substring matching, so AI cannot match characters inside “sustainability”. The modal exposes score contributions and matching reasons.</p><p>Email hooks are noun phrases stored in focus_hook so generated openers remain grammatical. Drafts include candidate education, experience and up to three normalized skills only when supplied. Placeholder values are filtered; shared skill, interest and background terms are included. Drafts are editable and require human review.</p></section>
- <section className="card method"><h2>5. Tools and AI used</h2><p><b>AI-assisted engineering:</b> OpenAI ChatGPT (GPT-6 in this development session) supported implementation planning, code authoring, review and source cross-checking. It is not called by the deployed runtime. Source research is based on the official UGC Bharat Innovates document and official Y Combinator company profiles.</p><p><b>Zero-key runtime libraries:</b> Next.js App Router, React, TypeScript, Lucide React, unpdf for local PDF text extraction, Nodemailer + Ethereal for safe sandbox previews, Node built-in dns/promises, browser localStorage/FileReader and repository CSV parsing.</p></section>
- <section className="card method"><h2>6. Tech stack and architecture</h2><p>The root app/page.tsx is a Server Component. It reads data/founders.csv through lib/founders.ts, validates the schema and passes typed records to the client workspace. Ranking, email composition, CV extraction and address blocking live in lib/. UI modules separate overview, discovery, founder modal, outreach, email editor, profile and methodology.</p><p>POST /api/parse-cv accepts PDF/TXT/MD up to 8 MB, extracts PDF text with unpdf and runs a regex/section/skill-dictionary parser. The original CV is not stored. Scanned/image-only PDFs are not OCR'd and produce a warning.</p><p>POST /api/test-send validates a self-test request, hard-blocks every founder email in the CSV, and sends only through a Nodemailer-generated Ethereal test account. Ethereal returns a preview URL but never delivers to the nominated recipient. The tracker records self-tested status and timestamp. No real founder sending route exists.</p><p>scripts/verify-domains.mjs uses DNS MX/TXT records only. Unit tests cover CSV parsing, ranking, email grammar/personalisation, CV extraction and founder-email blocking.</p></section>
- <section className="card method"><h2>7. Costs</h2><p><b>Demo:</b> USD $0 in model/API cost. Vercel Hobby is USD $0 for personal/non-commercial projects; Vercel Pro is USD $20/month. Supabase Free is USD $0; Supabase Pro starts at USD $25/month. A 10,000 monthly-active-user deployment could use a rough Pro baseline of USD $45/month before storage, egress or compute overages. App users alone do not create the same number of founder lookups.</p><p><b>Enrichment:</b> 1,000 new contacts plus 1,000 verifications use about 1,500 Hunter credits, within Starter's 2,000 monthly credits. 10,000 new contacts/month use about 15,000 credits, so Scale's 25,000-credit plan is the indicative level. Illustrative recurring cost: USD $344/month for month-to-month Hunter Scale + Vercel Pro + Supabase Pro; about USD $254/month equivalent with annual Hunter billing (Hunter is billed upfront). Excludes taxes, FX, additional providers, mail delivery, usage overages and labour.</p><div className="source-links"><a href="https://vercel.com/pricing" target="_blank" rel="noreferrer">Vercel pricing <ExternalLink size={11}/></a><a href="https://supabase.com/pricing" target="_blank" rel="noreferrer">Supabase pricing <ExternalLink size={11}/></a><a href="https://help.hunter.io/en/articles/6001212-hunter-all-in-one-outreach-plans" target="_blank" rel="noreferrer">Hunter pricing <ExternalLink size={11}/></a></div></section>
- <section className="card method"><h2>8. Limitations and trade-offs</h2><ul><li>Published emails are not independently deliverability-verified; passive DNS is domain-level and is not mailbox proof.</li><li>Ethereal is a sandbox, not production email OAuth. It never delivers messages to actual recipients. No founder email is sent.</li><li>TF-IDF is explainable lexical similarity, not embeddings or a fine-tuned reranker; weights need evaluation against labelled examples.</li><li>Candidate profile and drafts use localStorage, which is browser-specific and not encrypted. Production needs authenticated Postgres and row-level access control.</li><li>CV extraction handles text PDFs and plain text. Scanned PDFs need OCR, which is intentionally not implemented.</li><li>The 32 records are a curated sample, not a continuously refreshed or exhaustive founder database. Verify roles and context before contact.</li><li>Public directory publication is not consent to receive unsolicited messages. Apply privacy, anti-spam and platform rules.</li></ul></section>
- <section className="card method"><h2>9. Beyond the product</h2><ol><li>Refresh an Indian startup graph with field-level provenance, role history and source-change monitoring.</li><li>Attach dated public “why now” signals—launches, funding, product releases or open roles—with source links.</li><li>Add an opt-in mentor review queue for target lists, personalisation and follow-up timing.</li><li>Move candidate profiles and relationship history into a privacy-controlled database with export and deletion support.</li><li>Evaluate ranking quality on human-labelled founder/candidate pairs before adding embeddings or a learned reranker.</li><li>Add mailbox OAuth only as an explicit opt-in production feature with suppression, unsubscribe handling, rate limits and audit trails.</li></ol></section>
- </>;
+
+interface Props {founderCount:number;ugcCount:number;ycCount:number;}
+
+const METHODOLOGY_URL="https://docs.google.com/document/d/1UGOG8lhMCjZWailMWs3Gi1uPmjkMTGFmkU7gDJEqZKI/edit?usp=sharing";
+
+export default function MethodologyView({founderCount,ugcCount,ycCount}:Props) {
+  return (
+    <>
+      <div className="methodology-doc-link">
+        <div>
+          <span className="eyebrow">PROJECT DOCUMENTATION</span>
+          <b>Want the full methodology?</b>
+          <small>Open the nine-section research and engineering note.</small>
+        </div>
+        <a className="btn" href={METHODOLOGY_URL} target="_blank" rel="noreferrer">Open Google Doc <ExternalLink size={13}/></a>
+      </div>
+
+      <div className="heading">
+        <div>
+          <div className="eyebrow">HOW FOUNDER SIGNAL WORKS</div>
+          <h1>Methodology and transparency.</h1>
+          <p>What the data means, how matches are made and where the prototype draws its boundaries.</p>
+        </div>
+      </div>
+
+      <section className="card method">
+        <h2>1. Approach</h2>
+        <p>FounderSignal helps a candidate discover founders whose public work may overlap with their background. The workflow is simple: create a profile, explore the ranked founder directory, inspect the reasons behind a match, prepare a message and keep track of follow-up. The product is designed around relevance and context, not bulk outreach.</p>
+      </section>
+
+      <section className="card method">
+        <h2>2. Data sourcing</h2>
+        <p>The directory contains <b>{founderCount} source-linked profiles</b>: <b>{ugcCount} records</b> from the UGC Bharat Innovates 2026 delegate document and <b>{ycCount} records</b> from official Y Combinator company pages. Each record keeps its source URL. Public details are transcribed from the source rather than inferred from a naming pattern.</p>
+        <p>Founder roles, company descriptions and domains are included where the source supports them. Phone numbers were not imported. A financing stage is marked undisclosed when a reviewed primary source does not state a round. An accelerator batch is not treated as a financing stage.</p>
+        <div className="source-links">
+          <a href="https://www.ugc.gov.in/pdfnews/9774173_Bharat-Innovates-2026.pdf#page=143" target="_blank" rel="noreferrer">UGC delegate directory <ExternalLink size={11}/></a>
+          <a href="https://www.ycombinator.com/companies/location/india" target="_blank" rel="noreferrer">YC India directory <ExternalLink size={11}/></a>
+        </div>
+      </section>
+
+      <section className="card method">
+        <h2>3. Email-finding method</h2>
+        <p>An email address is included only when a reviewed public source explicitly publishes it. The interface labels these contacts as published and untested. This is not a mailbox verification. The SatSure address is reproduced as it appears in the UGC source, and founders@lab0.ai is labelled as a company contact inbox rather than a personal address.</p>
+        <p>The passive DNS check looks up MX, SPF and DMARC records for company domains. It can describe a domain's mail configuration, but it cannot confirm that a named person's mailbox exists or accepts mail. Founder addresses from the directory are blocked by the Ethereal test endpoint.</p>
+      </section>
+
+      <section className="card method">
+        <h2>4. Matching and personalisation</h2>
+        <p>The score combines two explainable signals. Structured overlap contributes up to 60 points: skills (22), interests (12), experience and domain (10), education (6), sector (6), known stage (2) and location (2). Undisclosed stages receive no stage points.</p>
+        <p>Text similarity contributes up to 40 points using TF-IDF cosine similarity. Candidate summaries, education, work history, projects, skills and interests are compared with a founder's public background, company description, focus and tags. Each profile shows the reasons contributing to its score. These are relevance signals, not predictions that a founder is hiring.</p>
+        <p>Message drafts use public founder facts and details supplied in the candidate profile. They remain editable and require human review before use.</p>
+      </section>
+
+      <section className="card method">
+        <h2>5. Tools and AI used</h2>
+        <p>OpenAI ChatGPT assisted with planning, implementation, code review and documentation during development. It is not called by the deployed application. The matching engine and draft templates run in the application code, so the live product does not require an LLM API key.</p>
+        <p>The project uses open source libraries and built-in platform capabilities for the interface, CV text extraction, CSV handling, DNS checks and sandbox email previews.</p>
+      </section>
+
+      <section className="card method">
+        <h2>6. Tech stack and architecture</h2>
+        <p>The application uses Next.js App Router, React and TypeScript. A server component loads and validates the canonical founder CSV before passing typed records to the workspace. The interface is split into onboarding, profile review, overview, discovery, founder details, outreach and methodology views.</p>
+        <p>The CV endpoint uses PDF.js to rebuild selectable PDF text into visual lines using text coordinates. It then extracts contact details, education, experience, projects, skills and domain interests. PDF hyperlink annotations are read to recover LinkedIn and GitHub links where available.</p>
+        <p>Candidate profile data, saved founders and outreach drafts are stored in browser localStorage. Email testing uses Nodemailer and Ethereal. The sandbox produces a preview only. There is no route that sends a real email to a founder.</p>
+      </section>
+
+      <section className="card method">
+        <h2>7. Costs</h2>
+        <p>The current assignment demo uses no paid model or enrichment API and requires no secret keys. The founder sample is stored as a CSV file, and the CV parser runs inside the application. A larger production service would incur costs for persistent user storage, verified contact enrichment, monitoring and a compliant email provider. Those costs should be measured against actual usage before selecting paid services.</p>
+      </section>
+
+      <section className="card method">
+        <h2>8. Limitations and trade-offs</h2>
+        <ul>
+          <li>The 32 records are a source-attributed sample, not a complete or continuously refreshed startup database.</li>
+          <li>Published founder emails are not mailbox-verified. DNS results apply to domains, not individual addresses.</li>
+          <li>The CV parser supports selectable text PDFs. Scanned image-only PDFs are not OCR processed, and extracted fields must be reviewed.</li>
+          <li>Profile and outreach data remain in the current browser. They are not synced across accounts or devices.</li>
+          <li>TF-IDF is an explainable lexical baseline. It is not a trained reranker or a measure of hiring likelihood.</li>
+          <li>Ethereal is a sandbox preview. The prototype does not deliver messages to founders.</li>
+        </ul>
+      </section>
+
+      <section className="card method">
+        <h2>9. Beyond the product</h2>
+        <ol>
+          <li>Grow the founder dataset with more sources and field-level provenance, while keeping every record traceable.</li>
+          <li>Add dated public signals such as product launches, new funding, research releases and openly advertised roles.</li>
+          <li>Improve matching with candidate feedback and human-labelled examples before introducing more complex models.</li>
+          <li>Move from browser storage to a privacy-controlled database with account access, export and deletion support when the product needs shared workspaces.</li>
+          <li>Make outreach a permission-aware workflow with opt-in mail connections, suppression lists, unsubscribe handling and audit records.</li>
+        </ol>
+      </section>
+    </>
+  );
 }
