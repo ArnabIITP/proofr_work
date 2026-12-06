@@ -329,3 +329,111 @@ test("experience and education sections are preserved as fallback cards when str
   assert.equal(result.experienceEntries.length,1);
   assert.match(result.experienceEntries[0].description,/interdisciplinary team/);
 });
+
+
+test("project link labels on standalone lines do not become projects and wrapped bullets stay attached",()=>{
+  const resume=[
+    "CANDIDATE NAME",
+    "PROJECTS",
+    "• AIIMS Bathinda eCamp Platform",
+    "Github",
+    "– Implemented clinical workflows for appointment booking and patient registration",
+    "that connect hospital staff with patients across the platform",
+    "and added audit logging for sensitive updates.",
+    "• Research Paper Explorer | GitHub",
+    "– Built a searchable catalogue for research papers",
+    "with citation metadata and filters for authors and venues.",
+    "• Edge Vision Monitor | Demo",
+    "– Developed a lightweight image classifier",
+    "optimised for low-power edge devices",
+    "with reproducible evaluation scripts.",
+    "• Invoice Risk Detector | Live Url",
+    "– Designed a risk scoring pipeline for invoices",
+    "using structured features and explainable model outputs.",
+    "• Campus Resource Planner | Github",
+    "– Created a scheduling tool for campus facilities",
+    "that supports room availability and usage analytics."
+  ].join("\n");
+
+  const result=parseCvText(resume,"project-wrapping.txt");
+  assert.equal(result.projects.length,5);
+  assert.deepEqual(result.projects.map(project=>project.name),[
+    "AIIMS Bathinda eCamp Platform",
+    "Research Paper Explorer",
+    "Edge Vision Monitor",
+    "Invoice Risk Detector",
+    "Campus Resource Planner"
+  ]);
+  assert.match(result.projects[0].description,/Implemented clinical workflows/);
+  assert.match(result.projects[0].description,/connect hospital staff with patients/);
+  assert.match(result.projects[0].description,/audit logging/);
+  assert.doesNotMatch(result.projects.map(project=>project.name).join(" "),/Github/i);
+});
+
+test("plain project titles do not split wrapped lowercase or incomplete description lines into projects",()=>{
+  const resume=[
+    "CANDIDATE NAME",
+    "PROJECTS",
+    "AIIMS Bathinda eCamp Platform",
+    "- Implemented clinical workflows for appointment booking and patient registration",
+    "that connect hospital staff with patients across the platform",
+    "and added audit logging for sensitive updates.",
+    "Research Paper Explorer",
+    "- Built a searchable catalogue for research papers",
+    "with citation metadata and filters for authors and venues.",
+    "Edge Vision Monitor",
+    "- Developed a lightweight image classifier",
+    "optimised for low-power edge devices",
+    "with reproducible evaluation scripts.",
+    "Invoice Risk Detector",
+    "- Designed a risk scoring pipeline for invoices",
+    "using structured features and explainable model outputs.",
+    "Campus Resource Planner",
+    "- Created a scheduling tool for campus facilities",
+    "that supports room availability and usage analytics."
+  ].join("\n");
+
+  const result=parseCvText(resume,"plain-project-wrapping.txt");
+  assert.equal(result.projects.length,5);
+  assert.deepEqual(result.projects.map(project=>project.name),[
+    "AIIMS Bathinda eCamp Platform",
+    "Research Paper Explorer",
+    "Edge Vision Monitor",
+    "Invoice Risk Detector",
+    "Campus Resource Planner"
+  ]);
+  assert.match(result.projects[0].description,/connect hospital staff with patients/);
+  assert.match(result.projects[2].description,/optimised for low-power edge devices/);
+});
+
+test("project links and JavaScript technology names are not detected as website URLs",()=>{
+  const resume=[
+    "CANDIDATE NAME",
+    "Final-year developer using React.js, Node.js and Socket.IO",
+    "PROJECTS",
+    "Realtime Collaboration App | Github",
+    "- Built realtime collaboration with React.js, Node.js and Socket.IO."
+  ].join("\n");
+  const result=parseCvText(resume,"tech-stack.txt");
+  assert.equal(result.websiteUrl,"");
+  assert.equal(result.projects.length,1);
+  assert.equal(result.projects[0].name,"Realtime Collaboration App");
+});
+
+test("cleanProjectTitle removes trailing link labels but never returns a label-only title",()=>{
+  const resume=[
+    "CANDIDATE NAME",
+    "PROJECTS",
+    "• Project Alpha Github",
+    "– Built a prototype for structured document search.",
+    "• Project Beta | Live Url",
+    "– Implemented a public demo.",
+    "• Github",
+    "– This line is still a description for the previous project."
+  ].join("\n");
+  const result=parseCvText(resume,"project-link-labels.txt");
+  assert.equal(result.projects.length,2);
+  assert.deepEqual(result.projects.map(project=>project.name),["Project Alpha","Project Beta"]);
+  assert.match(result.projects[1].description,/public demo/);
+  assert.match(result.projects[1].description,/previous project/);
+});

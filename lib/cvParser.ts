@@ -485,45 +485,89 @@ function isProjectCategory(line:string):boolean {
   return /^(programming|ai\s*\/\s*machine learning|data\s*&\s*scientific computing|software\s*&\s*deployment|research methods)\s*:/i.test(line);
 }
 
+const PROJECT_LINK_LABEL = /^(?:github|git\s*hub|live\s*url|live\s*demo|live|demo|link|code|repo|repository|source|paper|website)$/i;
+
 function cleanProjectTitle(value:string):{name:string;details:string} {
   const segments=value.split(/\s*\|\s*/).map((part)=>part.trim()).filter(Boolean);
-  while(segments.length&&/^(?:github|git hub|live\s+url|demo|link)$/i.test(segments[segments.length-1]))segments.pop();
-  return {name:cleanLine(segments[0]||value),details:segments.slice(1).join(" | ")};
+  while(segments.length&&PROJECT_LINK_LABEL.test(segments[segments.length-1]))segments.pop();
+  if(!segments.length)return {name:"",details:""};
+
+  const last=segments[segments.length-1];
+  const cleanedLast=last.replace(/\s+(?:github|git\s*hub|live\s+url|live\s+demo|live|demo|link|code|repo|repository|source|paper|website)\s*$/i,"").trim();
+  if(cleanedLast)segments[segments.length-1]=cleanedLast;
+  else segments.pop();
+
+  if(!segments.length)return {name:"",details:""};
+  return {name:cleanLine(segments[0]),details:segments.slice(1).join(" | ")};
 }
 
 function parseProjects(lines:string[]):ProjectEntry[] {
   const entries:ProjectEntry[]=[];
   let current:ProjectEntry|null=null;
+  const usesEntryBullets=lines.some((raw)=>isEntryBulletLine(raw));
+  let inBulletContinuation=false;
 
   const pushCurrent=()=>{
-    if(current&&current.name.trim())entries.push(current);
+    if(current&&current.name.trim()&&!PROJECT_LINK_LABEL.test(current.name.trim()))entries.push(current);
     current=null;
+  };
+
+  const appendToCurrent=(line:string)=>{
+    if(current)current.description=appendDescription(current.description,line);
+    inBulletContinuation=!/[.!?]$/.test(line.trim());
   };
 
   for(const raw of lines){
     const line=cleanLine(raw);
     if(!line||isProjectCategory(line)||isEducationTableHeader(line))continue;
+
+    if(PROJECT_LINK_LABEL.test(line))continue;
+
     if(isSubBulletLine(raw)||ACTION_VERB_PATTERN.test(line)){
-      if(current)current.description=appendDescription(current.description,line);
+      appendToCurrent(line);
       continue;
     }
 
     const entryBullet=isEntryBulletLine(raw);
     const title=cleanProjectTitle(line);
     const titleCandidate=title.name;
-    const looksLikeTitle=titleCandidate.length>=3&&titleCandidate.length<140&&!isHeading(titleCandidate)&&!ACTION_VERB_PATTERN.test(titleCandidate)&&!/[.!?]$/.test(titleCandidate);
+    const looksLikeTitle=titleCandidate.length>=3&&
+      titleCandidate.length<140&&
+      !isHeading(titleCandidate)&&
+      !ACTION_VERB_PATTERN.test(titleCandidate)&&
+      !/[.!?]$/.test(titleCandidate)&&
+      titleCandidate.split(/\s+/).length<=12&&
+      (!/,/.test(titleCandidate)||line.includes("|"));
+
+    if(usesEntryBullets){
+      if(entryBullet&&looksLikeTitle){
+        pushCurrent();
+        current={id:"project-"+String(entries.length+1),name:titleCandidate,description:title.details};
+        inBulletContinuation=Boolean(title.details&&!/[.!?]$/.test(title.details));
+      }else{
+        appendToCurrent(line);
+      }
+      continue;
+    }
+
+    const startsLowercase=/^[a-z]/.test(line);
+    if(current&&(inBulletContinuation||startsLowercase)){
+      appendToCurrent(line);
+      continue;
+    }
 
     if(looksLikeTitle){
       pushCurrent();
       current={id:"project-"+String(entries.length+1),name:titleCandidate,description:title.details};
+      inBulletContinuation=Boolean(title.details&&!/[.!?]$/.test(title.details));
       continue;
     }
 
-    if(current)current.description=appendDescription(current.description,line);
+    appendToCurrent(line);
   }
 
   pushCurrent();
-  return entries.filter((entry)=>entry.name.trim());
+  return entries.filter((entry)=>entry.name.trim()&&!PROJECT_LINK_LABEL.test(entry.name.trim()));
 }
 
 function stripContactArtifacts(value:string):string {
@@ -563,8 +607,9 @@ function normalizeUrl(value:string):string {
 
 function extractLinks(rawLinks:string[],text:string):{linkedinUrl:string;githubUrl:string;websiteUrl:string} {
   const linkText=text.replace(/(?:mailto:)?[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/ig," ");
-  const fromText=linkText.match(/(?<!@)(?:https?:\/\/|www\.)?(?:linkedin\.com\/in\/[a-z0-9_%./-]+|github\.com\/[a-z0-9_.-]+(?:\/[a-z0-9_.-]+)?|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s|,;]*)?)/ig)||[];
-  const candidates=[...rawLinks,...fromText].map(normalizeUrl).filter(Boolean);
+  const socialFromText=linkText.match(/(?:https?:\/\/|www\.)?(?:linkedin\.com\/in\/[a-z0-9_%./-]+|github\.com\/[a-z0-9_.-]+(?:\/[a-z0-9_.-]+)?)/ig)||[];
+  const genericFromText=linkText.match(/(?:https?:\/\/|www\.)[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/[^\s|,;]*)?/ig)||[];
+  const candidates=[...rawLinks,...socialFromText,...genericFromText].map(normalizeUrl).filter(Boolean);
   const unique=Array.from(new Set(candidates));
 
   const linkedinUrl=unique.find((url)=>/linkedin\.com\/in\//i.test(url))||"";
@@ -575,7 +620,7 @@ function extractLinks(rawLinks:string[],text:string):{linkedinUrl:string;githubU
   });
   const githubUrl=githubProfile||githubCandidates[0]||"";
   const excluded=/(?:^|\/\/)(?:www\.)?(?:linkedin\.com|github\.com|drive\.google\.com|docs\.google\.com|arxiv\.org|coursera\.org|hackerrank\.com|leetcode\.com|codeforces\.com|kaggle\.com|doi\.org)(?:\/|$)|nptel/i;
-  const websiteUrl=unique.find((url)=>!excluded.test(url)&&!/^mailto:/i.test(url))||"";
+  const websiteUrl=unique.find((url)=>!excluded.test(url)&&!/^mailto:/i.test(url)&&!/\.(?:pdf|py|ts)(?:[?#]|$)/i.test(url))||"";
   return {linkedinUrl,githubUrl,websiteUrl};
 }
 
