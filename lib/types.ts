@@ -50,5 +50,5 @@ export interface CvParseResult {
   linkedinUrl: string; githubUrl: string; websiteUrl: string; currentRole: string;
   education: string; experience: string; educationEntries: EducationEntry[];
   experienceEntries: ExperienceEntry[]; projects: ProjectEntry[]; skills: string[]; interests: string[];
-  sourceName: string; pageCount?: number; warnings: string[];
+  sourceName: string; pageCount?: number; warnings: string[]; extractedText?: string;
 }

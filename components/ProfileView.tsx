@@ -155,7 +155,14 @@ export default function ProfileView({profile,onChange,error,onClearError,onLoadS
 
       <div className="profile-review-banner">
         <div className="review-banner-icon"><FileText size={18}/></div>
-        <div><b>{profile.resumeName?"Your CV has been read. Now make it yours.":"You can upload a CV at any time."}</b><small>{profile.resumeName?"Extracted details are suggestions. Check names, dates and links before continuing.":"A text-based PDF, TXT or Markdown file can prefill your profile."}</small></div>
+        <div className="profile-review-copy">
+          <b>{profile.resumeName?"Your CV has been read. Now make it yours.":"You can upload a CV at any time."}</b>
+          <small>{profile.resumeName?"Extracted details are suggestions. Check names, dates and links before continuing.":"A text-based PDF, TXT or Markdown file can prefill your profile."}</small>
+          {preview?.extractedText&&<details className="extracted-text-summary">
+            <summary>View extracted text summary</summary>
+            <pre>{preview.extractedText}</pre>
+          </details>}
+        </div>
         <input ref={fileRef} type="file" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" hidden onChange={(event)=>{const file=event.target.files?.[0];if(file)void upload(file);}}/>
         <button className="btn" disabled={busy} onClick={()=>fileRef.current?.click()}><Upload size={14}/>{busy?"Reading CV…":"Replace CV"}</button>
       </div>

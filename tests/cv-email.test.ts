@@ -223,3 +223,109 @@ test("candidate name detection skips leading contact lines and bare social links
   assert.equal(result.linkedinUrl,"https://linkedin.com/in/aarav-mehta");
   assert.equal(result.githubUrl,"https://github.com/aaravmehta");
 });
+
+
+test("Overleaf style CV parses PUA contacts, tabular education, entry bullets, skills and link annotations",()=>{
+  const resume=[
+    "\uE0B0 \uF123 Rohan Das",
+    "\uF095 +91 98765 43210 | \uF0E0 mailto:rohan.das@example.com | linkedin.com/in/rohan-das | github.com/rohandas",
+    "FINAL YEAR COMPUTER SCIENCE STUDENT",
+    "EDUCATION | Degree/Certificate | Institute/Board | CGPA/Percentage | Year",
+    "B.S. in Computer Science and Data Analytics",
+    "Indian Institute of Technology, Patna | 9.18/10 (Current) | 2024-2028",
+    "EXPERIENCE",
+    "• Krutrim AI Labs | May 2026 – Sep 2026",
+    "Machine Learning Intern — Dr. Ananya Rao | Bengaluru, India",
+    "– Built an inter-",
+    "face evaluation pipeline for model quality checks.",
+    "• Razorpay | Jan 2025 – Apr 2025",
+    "Software Engineering Intern — Arjun Mehta | Bengaluru, India",
+    "– Implemented payment workflow APIs and a dashboard.",
+    "• TCS Research | Jun 2024 – Dec 2024",
+    "Research Assistant — Dr. Neha Iyer | Hyderabad, India",
+    "– Evaluated retrieval models over a curated document set.",
+    "PROJECTS",
+    "• Founder Discovery Tool | Github",
+    "– Built a searchable founder directory with source-backed profiles.",
+    "• Edge Vision Monitor | GitHub",
+    "– Deployed a lightweight image classifier on edge hardware.",
+    "• Research Paper Explorer | Live Url",
+    "– Indexed papers and exposed filters through a web interface.",
+    "• Invoice Risk Detector | Demo",
+    "– Applied gradient boosting to identify suspicious invoices.",
+    "TECHNICAL SKILLS",
+    "• Languages: Python, Java, C++",
+    "• Frameworks & Libraries: PyTorch, OpenCV, React",
+    "• Database: PostgreSQL, MongoDB, MySQL",
+    "AWARDS & ACHIEVEMENTS",
+    "Winner, National Student Innovation Challenge"
+  ].join("\n");
+
+  const result=parseCvText(resume,"overleaf-resume.pdf",2,[
+    "https://github.com/rohandas/founder-discovery-tool",
+    "https://drive.google.com/file/d/123456/view"
+  ]);
+
+  assert.equal(result.name,"Rohan Das");
+  assert.equal(result.email,"rohan.das@example.com");
+  assert.match(result.phone,/98765 43210/);
+  assert.equal(result.linkedinUrl,"https://linkedin.com/in/rohan-das");
+  assert.equal(result.githubUrl,"https://github.com/rohandas");
+  assert.equal(result.websiteUrl,"");
+  assert.equal(result.educationEntries.length,1);
+  assert.equal(result.educationEntries[0].degree,"B.S. in Computer Science and Data Analytics");
+  assert.equal(result.educationEntries[0].institution,"Indian Institute of Technology, Patna");
+  assert.equal(result.educationEntries[0].startDate,"2024");
+  assert.equal(result.educationEntries[0].endDate,"2028");
+  assert.match(result.educationEntries[0].details,/9.18\\/10/);
+  assert.equal(result.experienceEntries.length,3);
+  assert.deepEqual(result.experienceEntries.map(entry=>entry.organization),["Krutrim AI Labs","Razorpay","TCS Research"]);
+  assert.deepEqual(result.experienceEntries.map(entry=>entry.role),["Machine Learning Intern","Software Engineering Intern","Research Assistant"]);
+  assert.deepEqual(result.experienceEntries.map(entry=>entry.location),["Bengaluru, India","Bengaluru, India","Hyderabad, India"]);
+  assert.equal(result.experienceEntries[0].startDate,"May 2026");
+  assert.equal(result.experienceEntries[0].endDate,"Sep 2026");
+  assert.match(result.experienceEntries[0].description,/interface evaluation pipeline/);
+  assert.equal(result.projects.length,4);
+  assert.deepEqual(result.projects.map(project=>project.name),[
+    "Founder Discovery Tool","Edge Vision Monitor","Research Paper Explorer","Invoice Risk Detector"
+  ]);
+  assert.match(result.projects[0].description,/searchable founder directory/);
+  assert.ok(result.skills.includes("OpenCV"));
+  assert.ok(result.skills.includes("MySQL"));
+  assert.ok(result.skills.includes("PostgreSQL"));
+  assert.ok(!result.extractedText?.includes("\uE0B0"));
+});
+
+test("education table rows skip column labels and GPA or percentage values never pollute institution names",()=>{
+  const resume=[
+    "CANDIDATE NAME",
+    "EDUCATION",
+    "Degree/Certificate | Institute/Board | CGPA/Percentage | Year",
+    "B.Tech Computer Science",
+    "National Institute of Technology, Durgapur | 9.18/10 (Current) | 2022-2026",
+    "Class XII",
+    "Central Board of Secondary Education | 95% | 2022"
+  ].join("\n");
+  const result=parseCvText(resume,"education-table.txt");
+  assert.equal(result.educationEntries.length,2);
+  assert.equal(result.educationEntries[0].institution,"National Institute of Technology, Durgapur");
+  assert.match(result.educationEntries[0].details,/9.18\\/10/);
+  assert.equal(result.educationEntries[1].institution,"Central Board of Secondary Education");
+  assert.match(result.educationEntries[1].details,/95%/);
+  assert.doesNotMatch(result.educationEntries[1].institution,/95%/);
+});
+
+test("experience and education sections are preserved as fallback cards when structure cannot be inferred",()=>{
+  const result=parseCvText([
+    "PERSON NAME",
+    "EDUCATION",
+    "National Institute for Advanced Studies",
+    "Completed advanced interdisciplinary coursework",
+    "EXPERIENCE",
+    "Worked on a long running research activity with an interdisciplinary team."
+  ].join("\n"),"fallback.txt");
+  assert.equal(result.educationEntries.length,1);
+  assert.ok(result.educationEntries[0].degree.includes("National Institute"));
+  assert.equal(result.experienceEntries.length,1);
+  assert.match(result.experienceEntries[0].description,/interdisciplinary team/);
+});

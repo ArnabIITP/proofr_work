@@ -5,7 +5,8 @@ export const runtime = "nodejs";
 const MAX_BYTES = 8 * 1024 * 1024;
 const MAX_PAGES = 35;
 const LINE_Y_TOLERANCE = 2.8;
-const COLUMN_GAP = 28;
+const COLUMN_GAP = 26;
+const PUA_GLYPHS = /[\uE000-\uF8FF]/g;
 
 interface PositionedText {
   text:string;
@@ -17,6 +18,10 @@ interface PositionedText {
 interface VisualLine {
   y:number;
   items:PositionedText[];
+}
+
+function stripPrivateUseGlyphs(value:string):string {
+  return value.replace(PUA_GLYPHS,"");
 }
 
 function textItemsToVisualLines(items:PositionedText[]):string {
@@ -40,7 +45,7 @@ function textItemsToVisualLines(items:PositionedText[]):string {
       let line="";
       let previousRight:number|null=null;
       for(const item of lineItems){
-        const value=item.text.replace(/\s+/g," ").trim();
+        const value=stripPrivateUseGlyphs(item.text).replace(/\s+/g," ").trim();
         if(!value)continue;
         if(line){
           const gap=previousRight===null?0:item.x-previousRight;
@@ -49,22 +54,26 @@ function textItemsToVisualLines(items:PositionedText[]):string {
         line+=value;
         previousRight=item.x+item.width;
       }
-      return line.trim();
+      return stripPrivateUseGlyphs(line.trim());
     })
     .filter(Boolean)
     .join("\n");
 }
 
+function checkPageLimit(pageCount:number):void {
+  if(pageCount>MAX_PAGES)throw new Error("PAGE_LIMIT:"+pageCount);
+}
+
 async function extractPdf(bytes:Uint8Array):Promise<{text:string;pageCount:number;links:string[]}> {
-  const pdfjs=await import("pdfjs-dist/legacy/build/pdf.mjs");
-  const loadingTask=pdfjs.getDocument({data:bytes.slice(),isEvalSupported:false});
-  const document=await loadingTask.promise;
-  const pages:string[]=[];
-  const links=new Set<string>();
+  const unpdf=await import("unpdf");
+  let document:Awaited<ReturnType<typeof unpdf.getDocumentProxy>>|null=null;
 
   try{
-    if(document.numPages>MAX_PAGES)throw new Error("PAGE_LIMIT:"+document.numPages);
+    document=await unpdf.getDocumentProxy(bytes.slice(),{isEvalSupported:false});
+    checkPageLimit(document.numPages);
 
+    const pages:string[]=[];
+    const links=new Set<string>();
     for(let pageNumber=1;pageNumber<=document.numPages;pageNumber+=1){
       const page=await document.getPage(pageNumber);
       const content=await page.getTextContent();
@@ -72,10 +81,10 @@ async function extractPdf(bytes:Uint8Array):Promise<{text:string;pageCount:numbe
 
       for(const item of content.items){
         if(!("str" in item)||!("transform" in item))continue;
-        const value=item.str.trim();
+        const value=stripPrivateUseGlyphs(item.str).trim();
         if(!value)continue;
         positioned.push({
-          text:item.str,
+          text:value,
           x:item.transform[4],
           y:item.transform[5],
           width:item.width
@@ -87,14 +96,31 @@ async function extractPdf(bytes:Uint8Array):Promise<{text:string;pageCount:numbe
       const annotations=await page.getAnnotations({intent:"display"});
       for(const annotation of annotations){
         const url=annotation.url||annotation.unsafeUrl;
-        if(typeof url==="string"&&/^https?:\/\//i.test(url))links.add(url);
+        if(typeof url==="string"&&/^https?:\/\//i.test(url))links.add(stripPrivateUseGlyphs(url));
       }
     }
-  }finally{
-    await document.destroy();
-  }
 
-  return {text:pages.filter(Boolean).join("\n"),pageCount:document.numPages,links:[...links]};
+    return {
+      text:stripPrivateUseGlyphs(pages.filter(Boolean).join("\n")),
+      pageCount:document.numPages,
+      links:[...links]
+    };
+  }catch(error){
+    if(error instanceof Error&&error.message.startsWith("PAGE_LIMIT:"))throw error;
+    console.warn("PDF coordinate extraction failed; falling back to unpdf.extractText",error);
+    const fallback=await unpdf.extractText(bytes.slice(),{mergePages:false});
+    checkPageLimit(fallback.totalPages);
+    const pages=Array.isArray(fallback.text)?fallback.text:[fallback.text];
+    return {
+      text:stripPrivateUseGlyphs(pages.join("\n")),
+      pageCount:fallback.totalPages,
+      links:[]
+    };
+  }finally{
+    if(document){
+      try{await document.destroy();}catch(error){console.warn("PDF document cleanup failed",error);}
+    }
+  }
 }
 
 export async function POST(request:Request) {
@@ -117,27 +143,25 @@ export async function POST(request:Request) {
       if(bytes[0]!==0x25||bytes[1]!==0x50||bytes[2]!==0x44||bytes[3]!==0x46){
         return NextResponse.json({error:"The file extension says PDF, but its contents are not a PDF."},{status:400});
       }
-      try{
-        const extracted=await extractPdf(bytes);
-        text=extracted.text;
-        pageCount=extracted.pageCount;
-        documentLinks=extracted.links;
-      }catch(error){
-        if(error instanceof Error&&error.message.startsWith("PAGE_LIMIT:")){
-          const count=error.message.split(":")[1];
-          return NextResponse.json({error:"This CV has "+count+" pages. The limit is "+MAX_PAGES+" pages."},{status:413});
-        }
-        throw error;
-      }
+      const extracted=await extractPdf(bytes);
+      text=extracted.text;
+      pageCount=extracted.pageCount;
+      documentLinks=extracted.links;
     }else{
       text=new TextDecoder("utf-8",{fatal:false}).decode(bytes);
       documentLinks=text.match(/https?:\/\/[^\s<>)\]]+/gi)||[];
     }
 
+    text=stripPrivateUseGlyphs(text);
     if(!text.trim())return NextResponse.json({error:"No selectable text was found. Scanned/image-only PDFs are not OCR processed in this prototype."},{status:422});
+
     const result=parseCvText(text,file.name,pageCount,documentLinks);
     return NextResponse.json(result,{headers:{"Cache-Control":"no-store"}});
   }catch(error){
+    if(error instanceof Error&&error.message.startsWith("PAGE_LIMIT:")){
+      const count=error.message.split(":")[1];
+      return NextResponse.json({error:"This CV has "+count+" pages. The limit is "+MAX_PAGES+" pages."},{status:413});
+    }
     console.error("CV parse error",error);
     return NextResponse.json({error:"The CV could not be parsed. Try a text-based PDF, TXT or Markdown CV."},{status:422});
   }
