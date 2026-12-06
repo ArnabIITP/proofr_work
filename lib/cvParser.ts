@@ -39,7 +39,7 @@ const DATE_RANGE = new RegExp(
 );
 const DEGREE_PATTERN = /\b(?:B\.?\s?Tech|B\.?\s?E\.?|B\.?\s?S(?:c)?\.?|M\.?\s?Tech|M\.?\s?E\.?|M\.?\s?S(?:c)?\.?|MBA|MCA|Ph\.?\s?D|BBA|Bachelor(?:'s)?(?:\s+of)?(?:\s+(?:Technology|Engineering|Science|Arts))?|Master(?:'s)?(?:\s+of)?(?:\s+(?:Technology|Engineering|Science|Arts))?|Class\s+(?:X|XII|10|12)|Diploma|Associate(?:'s)?\s+degree)\b/i;
 const INSTITUTION_PATTERN = /\b(?:IIT|NIT|IISc|BITS|IIIT|University|Institute|College|Polytechnic|School of|School|Board)\b/i;
-const ROLE_PATTERN = /\b(?:intern(?:ship)?|engineer|developer|research(?:\s+assistant|er)?|analyst|scientist|manager|founder|designer|consultant|fellow|assistant|associate|professor|lead|director|specialist|architect|officer|coordinator|CTO|CEO|product manager|software developer|technician|lecturer|tutor)\b/i;
+const ROLE_PATTERN = /\b(?:intern(?:ship)?|engineer|developer|research\s+assistant|researcher|analyst|scientist|manager|founder|designer|consultant|fellow|assistant|associate|professor|lead|director|specialist|architect|officer|coordinator|CTO|CEO|product manager|software developer|technician|lecturer|tutor)\b/i;
 const ACTION_VERB_PATTERN = /^(?:developed|built|implemented|designed|engineered|benchmarked|conducted|created|applied|performed|validated|worked|achieved|combined|deployed|trained|evaluated|launched|integrated|led|contributed|used|leveraged|prepared|analysed|analyzed|managed|improved|automated|delivered|tested|maintained|proposed|introduced|supported|collaborated)\b/i;
 const CONTACT_URL_PATTERN = /(?:https?:\/\/|www\.)?(?:linkedin\.com\/in\/[a-z0-9_%./-]+|github\.com\/[a-z0-9_.-]+(?:\/[a-z0-9_.-]+)?)/ig;
 const GPA_PATTERN = /\b(?:CGPA|GPA)\s*[:=]?\s*\d+(?:\.\d+)?(?:\s*\/\s*\d+(?:\.\d+)?)?(?:\s*\([^)]*\))?|\b\d+(?:\.\d+)?\s*\/\s*10(?:\s*\([^)]*\))?|\b\d{1,3}(?:\.\d+)?\s*%/ig;
@@ -279,7 +279,7 @@ function appendDescription(current:string,next:string):string {
 
 function parseExperienceRoleLine(value:string):{role:string;location:string;advisor:string;organization:string}|null {
   const parts=value.split(/\s*\|\s*/).map((part)=>part.trim()).filter(Boolean);
-  let rolePart=parts.find((part)=>isRoleTitle(part))||parts.find((part)=>ROLE_PATTERN.test(part));
+  let rolePart=parts.find((part)=>isRoleTitle(part))||parts.find((part)=>ROLE_PATTERN.test(part)&&!ACTION_VERB_PATTERN.test(part));
   if(!rolePart)return null;
   let commaOrganization="";
   if(rolePart.includes(",")){
@@ -511,9 +511,9 @@ function parseProjects(lines:string[]):ProjectEntry[] {
     const entryBullet=isEntryBulletLine(raw);
     const title=cleanProjectTitle(line);
     const titleCandidate=title.name;
-    const looksLikeTitle=titleCandidate.length>=3&&titleCandidate.length<140&&!isHeading(titleCandidate)&&!ACTION_VERB_PATTERN.test(titleCandidate);
+    const looksLikeTitle=titleCandidate.length>=3&&titleCandidate.length<140&&!isHeading(titleCandidate)&&!ACTION_VERB_PATTERN.test(titleCandidate)&&!/[.!?]$/.test(titleCandidate);
 
-    if(looksLikeTitle&&(entryBullet||!ROLE_PATTERN.test(titleCandidate))){
+    if(looksLikeTitle){
       pushCurrent();
       current={id:"project-"+String(entries.length+1),name:titleCandidate,description:title.details};
       continue;
