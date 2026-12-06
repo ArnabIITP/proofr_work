@@ -37,8 +37,8 @@ const DATE_RANGE = new RegExp(
   MONTH + "\\.?\\s+\\d{4}|(?:0?[1-9]|1[0-2])\\/(?:19|20)\\d{2}|(?:19|20)\\d{2}|present|current|now)(?:\\s*\\((?:expected|ongoing|remote)[^)]*\\))?",
   "i"
 );
-const DEGREE_PATTERN = /\b(?:B\.?\s?Tech|B\.?\s?E\.?|B\.?\s?S(?:c)?\.?|M\.?\s?Tech|M\.?\s?E\.?|M\.?\s?S(?:c)?\.?|MBA|MCA|Ph\.?\s?D|BBA|Bachelor(?:'s)?(?:\s+of)?(?:\s+(?:Technology|Engineering|Science|Arts))?|Master(?:'s)?(?:\s+of)?(?:\s+(?:Technology|Engineering|Science|Arts))?|Diploma|Associate(?:'s)?\s+degree)\b/i;
-const INSTITUTION_PATTERN = /\b(?:IIT|NIT|IISc|BITS|IIIT|University|Institute|College|Polytechnic|School of)\b/i;
+const DEGREE_PATTERN = /\b(?:B\.?\s?Tech|B\.?\s?E\.?|B\.?\s?S(?:c)?\.?|M\.?\s?Tech|M\.?\s?E\.?|M\.?\s?S(?:c)?\.?|MBA|MCA|Ph\.?\s?D|BBA|Bachelor(?:'s)?(?:\s+of)?(?:\s+(?:Technology|Engineering|Science|Arts))?|Master(?:'s)?(?:\s+of)?(?:\s+(?:Technology|Engineering|Science|Arts))?|Class\s+(?:X|XII|10|12)|Diploma|Associate(?:'s)?\s+degree)\b/i;
+const INSTITUTION_PATTERN = /\b(?:IIT|NIT|IISc|BITS|IIIT|University|Institute|College|Polytechnic|School of|School|Board)\b/i;
 const ROLE_PATTERN = /\b(?:intern(?:ship)?|engineer|developer|research(?:\s+assistant|er)?|analyst|scientist|manager|founder|designer|consultant|fellow|assistant|associate|professor|lead|director|specialist|architect|officer|coordinator|CTO|CEO|product manager|software developer|technician|lecturer|tutor)\b/i;
 const ACTION_VERB_PATTERN = /^(?:developed|built|implemented|designed|engineered|benchmarked|conducted|created|applied|performed|validated|worked|achieved|combined|deployed|trained|evaluated|launched|integrated|led|contributed|used|leveraged|prepared|analysed|analyzed|managed|improved|automated|delivered|tested|maintained|proposed|introduced|supported|collaborated)\b/i;
 const CONTACT_URL_PATTERN = /(?:https?:\/\/|www\.)?(?:linkedin\.com\/in\/[a-z0-9_%./-]+|github\.com\/[a-z0-9_.-]+(?:\/[a-z0-9_.-]+)?)/ig;
@@ -562,8 +562,8 @@ function normalizeUrl(value:string):string {
 }
 
 function extractLinks(rawLinks:string[],text:string):{linkedinUrl:string;githubUrl:string;websiteUrl:string} {
-  const fromText=text.match(/(?<!@)(?:https?:\/\/|www\.)?(?:linkedin\.com\/in\/[a-z0-9_%./-]+|github\.com\/[a-z0-9_.-]+(?:\/[a-z0-9_.-]+)?|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s|,;]*)?)/ig)||[];
-  const candidates=[...rawLinks,...fromText].map(normalizeUrl).filter(Boolean);
+  const linkText=text.replace(/(?:mailto:)?[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/ig," ");
+  const fromText=linkText.match(/(?<!@)(?:https?:\\/\\/|www\\.)?(?:linkedin\\.com\\/in\\/[a-z0-9_%./-]+|github\\.com\\/[a-z0-9_.-]+(?:\\/[a-z0-9_.-]+)?|(?:[a-z0-9-]+\\.)+[a-z]{2,}(?:\\/[^\\s|,;]*)?)/ig)||[];
   const unique=Array.from(new Set(candidates));
 
   const linkedinUrl=unique.find((url)=>/linkedin\.com\/in\//i.test(url))||"";
