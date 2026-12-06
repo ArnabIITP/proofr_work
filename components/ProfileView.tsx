@@ -30,22 +30,22 @@ async function parseResume(file:File):Promise<CvParseResult> {
 function mergeParsedProfile(profile:CandidateProfile,payload:CvParseResult,file:File):CandidateProfile {
   return {
     ...profile,
-    name:payload.name||profile.name,
-    headline:payload.headline||profile.headline,
-    summary:payload.summary||profile.summary,
-    email:payload.email||profile.email,
-    phone:payload.phone||profile.phone,
-    linkedinUrl:payload.linkedinUrl||profile.linkedinUrl,
-    githubUrl:payload.githubUrl||profile.githubUrl,
-    websiteUrl:payload.websiteUrl||profile.websiteUrl,
-    education:payload.education||profile.education,
-    experience:payload.experience||profile.experience,
-    currentRole:payload.currentRole||profile.currentRole,
-    educationEntries:payload.educationEntries.length?payload.educationEntries:profile.educationEntries,
-    experienceEntries:payload.experienceEntries.length?payload.experienceEntries:profile.experienceEntries,
-    projects:payload.projects.length?payload.projects:profile.projects,
-    skills:Array.from(new Set([...profile.skills,...payload.skills])),
-    interests:Array.from(new Set([...profile.interests,...payload.interests])),
+    name:payload.name,
+    headline:payload.headline,
+    summary:payload.summary,
+    email:payload.email,
+    phone:payload.phone,
+    linkedinUrl:payload.linkedinUrl,
+    githubUrl:payload.githubUrl,
+    websiteUrl:payload.websiteUrl,
+    education:payload.education,
+    experience:payload.experience,
+    currentRole:payload.currentRole,
+    educationEntries:payload.educationEntries.filter((entry)=>entry.degree.trim()||entry.institution.trim()),
+    experienceEntries:payload.experienceEntries.filter((entry)=>entry.role.trim()||entry.organization.trim()||entry.description.trim()),
+    projects:payload.projects.filter((entry)=>entry.name.trim()),
+    skills:payload.skills,
+    interests:payload.interests,
     resumeName:file.name,
     cvExtractedAt:new Date().toISOString()
   };
@@ -98,7 +98,7 @@ export default function ProfileView({profile,onChange,error,onClearError,onLoadS
 
   function updateExperience(index:number,key:keyof ExperienceEntry,value:string|boolean) {
     const experienceEntries=profile.experienceEntries.map((entry,i)=>i===index?{...entry,[key]:value}:entry);
-    onChange({...profile,experienceEntries,experience:experienceEntries.map((entry)=>[entry.role,entry.organization,entry.startDate,entry.endDate,entry.description].filter(Boolean).join(" — ")).join("; "),currentRole:experienceEntries.find((entry)=>entry.current)?.role||""});
+    onChange({...profile,experienceEntries,experience:experienceEntries.map((entry)=>[entry.role,entry.organization,entry.startDate,entry.endDate,entry.description].filter(Boolean).join(" | ")).join("; "),currentRole:experienceEntries.find((entry)=>entry.current)?.role||""});
   }
 
   function updateProject(index:number,key:"name"|"description",value:string) {
@@ -136,8 +136,8 @@ export default function ProfileView({profile,onChange,error,onClearError,onLoadS
 
   const fields:Array<{key:TextField;label:string;hint:string;kind?:"email"|"tel"|"url";multiline?:boolean}> = [
     {key:"name",label:"Full name",hint:"Your name"},
-    {key:"headline",label:"Professional headline",hint:"e.g. Undergraduate researcher · Computer Science & Data Analytics"},
-    {key:"currentRole",label:"Current role",hint:"e.g. Research Intern · TU Darmstadt"},
+    {key:"headline",label:"Professional headline",hint:"e.g. Final-year CS student building AI products"},
+    {key:"currentRole",label:"Current role",hint:"e.g. Software Engineering Intern, Acme Labs"},
     {key:"email",label:"Email address",hint:"name@example.com",kind:"email"},
     {key:"phone",label:"Phone",hint:"Optional",kind:"tel"},
     {key:"linkedinUrl",label:"LinkedIn",hint:"https://linkedin.com/in/…",kind:"url"},
@@ -148,7 +148,7 @@ export default function ProfileView({profile,onChange,error,onClearError,onLoadS
   return (
     <>
       <div className="heading profile-heading">
-        <div><div className="eyebrow">YOUR BACKGROUND · STEP 01 / 03</div><h1>A profile that sounds like you.</h1><p>We prefilled what we could find. Review every field — nothing is treated as verified until you confirm it.</p></div>
+        <div><div className="eyebrow">YOUR BACKGROUND · STEP 01 / 03</div><h1>A profile that sounds like you.</h1><p>We prefilled what we could find. Review every field. Nothing is treated as verified until you confirm it.</p></div>
         <button className="btn" onClick={onLoadSample}>Load illustrative sample</button>
       </div>
       {error&&<div className="warning">{error}</div>}
@@ -217,7 +217,7 @@ export default function ProfileView({profile,onChange,error,onClearError,onLoadS
           <div className="profile-save-row"><span className="muted">Changes are saved automatically in this browser.</span><button className="btn primary" onClick={onContinue}>Continue to founder matches <ArrowRight size={14}/></button></div>
           {uploadError&&<p className="error-text" role="alert">{uploadError}</p>}
           {preview&&<div className="cv-preview">
-            <div><Check size={15}/><b>Extracted from your CV — review & edit</b></div>
+            <div><Check size={15}/><b>Extracted from your CV. Review and edit</b></div>
             <p className="muted">{preview.sourceName}{preview.pageCount?" · "+preview.pageCount+" pages":""}</p>
             <p><b>Name:</b> {preview.name||"Not detected"} · <b>Headline:</b> {preview.headline||"Not detected"}</p>
             <p><b>Education:</b> {preview.educationEntries.length} structured entries · <b>Experience:</b> {preview.experienceEntries.length} structured roles</p>

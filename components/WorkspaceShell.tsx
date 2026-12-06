@@ -1,7 +1,7 @@
 "use client";
 
 import {useEffect,useMemo,useState} from "react";
-import {Compass,FileText,Inbox,LayoutDashboard,Menu,RotateCcw,Settings,ShieldCheck,Target,Users} from "lucide-react";
+import {Compass,FileText,Inbox,LayoutDashboard,Menu,RotateCcw,Settings,ShieldCheck,Target,UserRound,Users} from "lucide-react";
 import type {LucideIcon} from "lucide-react";
 import type {CandidateProfile,CvParseResult,Founder,FounderMatch,OutreachDraft} from "@/lib/types";
 import {composeEmail,profileReady} from "@/lib/compose";
@@ -14,6 +14,7 @@ import EmailEditor from "./EmailEditor";
 import ProfileView from "./ProfileView";
 import MethodologyView from "./MethodologyView";
 import WelcomeView from "./WelcomeView";
+import BrandMark from "./BrandMark";
 
 type Page="welcome"|"overview"|"discover"|"outreach"|"profile"|"methodology";
 interface Props {founders:Founder[];}
@@ -38,16 +39,60 @@ const LEGACY_STORAGE_KEY="foundersignal_state_v4";
 
 const SAMPLE_PROFILE:CandidateProfile = {
   ...EMPTY,
-  name:"Demo Candidate",
-  headline:"Computer science student focused on applied AI and product engineering (illustrative sample)",
-  education:"B.S. Computer Science, Example Institute (illustrative sample)",
-  experience:"Built a Python machine-learning prototype and a React/Node.js application (illustrative sample projects)",
-  educationEntries:[{id:"sample-education",degree:"B.S. Computer Science",institution:"Example Institute",startDate:"2022",endDate:"2026",details:"Illustrative sample only"}],
-  experienceEntries:[{id:"sample-experience",role:"Student builder",organization:"Illustrative projects",startDate:"2024",endDate:"Present",current:true,location:"Remote",description:"Built a Python machine-learning prototype and a React/Node.js application. Replace with your own verified details."}],
-  skills:["Python","Machine Learning","React","Node.js"],
-  interests:["AI & ML","Space technology","Developer tools"],
-  preferredSectors:["Aerospace & space","AI & developer infrastructure"],
-  preferredStages:["Seed"],location:"India"
+  name:"Rohan Verma",
+  headline:"Final-year B.Tech CS student building applied ML and full-stack systems",
+  summary:"Computer science student interested in applied machine learning, reliable backend systems and useful developer products. Built data workflows, web applications and model evaluation projects through internships and independent work.",
+  email:"rohan.verma@example.com",
+  currentRole:"Final-year B.Tech Computer Science student",
+  education:"B.Tech Computer Science & Engineering, NIT Surathkal | 2022 - 2026",
+  experience:"Machine Learning Intern at Krutrim AI Labs (May 2025 - Aug 2025); Full-Stack Engineering Intern at Razorpay (May 2024 - Jul 2024)",
+  educationEntries:[{
+    id:"sample-education",
+    degree:"B.Tech Computer Science & Engineering",
+    institution:"NIT Surathkal",
+    startDate:"2022",
+    endDate:"2026",
+    details:"CGPA 8.9/10; coursework in ML, distributed systems and embedded computing"
+  }],
+  experienceEntries:[
+    {
+      id:"sample-ml-intern",
+      role:"Machine Learning Intern",
+      organization:"Krutrim AI Labs",
+      startDate:"May 2025",
+      endDate:"Aug 2025",
+      current:false,
+      location:"Bengaluru, India",
+      description:"Prepared evaluation datasets, compared retrieval and classification baselines, and built Python scripts to make model experiments easier to reproduce."
+    },
+    {
+      id:"sample-fullstack-intern",
+      role:"Full-Stack Engineering Intern",
+      organization:"Razorpay",
+      startDate:"May 2024",
+      endDate:"Jul 2024",
+      current:false,
+      location:"Bengaluru, India",
+      description:"Implemented React interfaces and Node.js API integrations for internal operations tools, with input validation and automated tests."
+    }
+  ],
+  projects:[
+    {
+      id:"sample-project-1",
+      name:"Research Paper Discovery",
+      description:"Built a searchable research catalogue with Python, FastAPI and PostgreSQL. Added metadata filters, saved searches and a small evaluation set for ranking results."
+    },
+    {
+      id:"sample-project-2",
+      name:"Smart Invoice Review",
+      description:"Created a React and Node.js review workflow that organises extracted invoice fields, flags missing values and lets an operator correct low-confidence results."
+    }
+  ],
+  skills:["Python","PyTorch","scikit-learn","TypeScript","React","Node.js","PostgreSQL","Docker","Git"],
+  interests:["Applied machine learning","AI infrastructure","Fintech","Backend systems"],
+  preferredSectors:["AI & ML","Fintech","Developer tools"],
+  preferredStages:["Seed","Series A"],
+  location:"Bengaluru, India"
 };
 
 function migrateProfile(profile?:Partial<CandidateProfile>|null):CandidateProfile {
@@ -145,11 +190,11 @@ export default function WorkspaceShell({founders}:Props) {
       currentRole:payload.currentRole||current.currentRole,
       education:payload.education||current.education,
       experience:payload.experience||current.experience,
-      educationEntries:payload.educationEntries.length?payload.educationEntries:current.educationEntries,
-      experienceEntries:payload.experienceEntries.length?payload.experienceEntries:current.experienceEntries,
-      projects:payload.projects.length?payload.projects:current.projects,
-      skills:Array.from(new Set([...current.skills,...payload.skills])),
-      interests:Array.from(new Set([...current.interests,...payload.interests])),
+      educationEntries:payload.educationEntries.filter((entry)=>entry.degree.trim()||entry.institution.trim()),
+      experienceEntries:payload.experienceEntries.filter((entry)=>entry.role.trim()||entry.organization.trim()||entry.description.trim()),
+      projects:payload.projects.filter((entry)=>entry.name.trim()),
+      skills:payload.skills,
+      interests:payload.interests,
       resumeName:file.name,
       cvExtractedAt:new Date().toISOString()
     }));
@@ -165,14 +210,14 @@ export default function WorkspaceShell({founders}:Props) {
   };
 
   const loadSample=()=>{
-    setProfile({...SAMPLE_PROFILE,skills:[...SAMPLE_PROFILE.skills],interests:[...SAMPLE_PROFILE.interests],preferredSectors:[...SAMPLE_PROFILE.preferredSectors],preferredStages:[...SAMPLE_PROFILE.preferredStages],educationEntries:[...SAMPLE_PROFILE.educationEntries],experienceEntries:[...SAMPLE_PROFILE.experienceEntries]});
+    setProfile({...SAMPLE_PROFILE,skills:[...SAMPLE_PROFILE.skills],interests:[...SAMPLE_PROFILE.interests],preferredSectors:[...SAMPLE_PROFILE.preferredSectors],preferredStages:[...SAMPLE_PROFILE.preferredStages],educationEntries:SAMPLE_PROFILE.educationEntries.map((entry)=>({...entry})),experienceEntries:SAMPLE_PROFILE.experienceEntries.map((entry)=>({...entry})),projects:SAMPLE_PROFILE.projects.map((entry)=>({...entry}))});
     setProfileError("");
     setCvPreview(null);
     setEditing(null);
     setSelected(null);
     setPage("profile");
     setOnboardingComplete(false);
-    notify("Illustrative sample loaded. Replace every sample detail with your own before creating a real-world draft.");
+    notify("Sample profile loaded. Replace these sample details with your own before creating a draft.");
   };
 
   const founderById=(id:string)=>founders.find((founder)=>founder.id===id);
@@ -248,7 +293,7 @@ export default function WorkspaceShell({founders}:Props) {
     notify("Ethereal captured the sandbox message; no real email was delivered.");
   };
 
-  if(!hydrated)return <div className="boot-screen"><span className="brand-mark">FS</span><p>Preparing your workspace…</p></div>;
+  if(!hydrated)return <div className="boot-screen"><BrandMark /><p>Preparing your workspace…</p></div>;
 
   if(page==="welcome") {
     return <><WelcomeView onUpload={handleWelcomeUpload} onManual={()=>go("profile")} onSample={loadSample}/>{toast&&<div className="toast" role="status">{toast}</div>}</>;
@@ -257,18 +302,18 @@ export default function WorkspaceShell({founders}:Props) {
   return (
     <div className="shell">
       <aside className="sidebar">
-        <div className="brand"><span className="brand-mark">FS</span><span>FounderSignal</span></div>
+        <div className="brand"><BrandMark /><span>FounderSignal</span></div>
         <div className="nav-label">WORKSPACE</div>
         {NAV.map((item)=><button className={"nav "+(page===item.id?"active":"")} key={item.id} onClick={()=>go(item.id)}><item.icon size={16}/>{item.label}{item.id==="outreach"&&drafts.length>0&&<span className="count">{drafts.length}</span>}</button>)}
         <div className="side-bottom">
           <div className="safety-card"><b><ShieldCheck size={14}/> Thoughtful by design</b><p>Public-source provenance, explainable matching and sandbox-only testing.</p></div>
-          <div className="user"><span className="avatar">{profile.name?profile.name.split(/\s+/).slice(0,2).map((part)=>part[0]).join("").toUpperCase():"?"}</span><span><b>{profile.name||"Candidate profile"}</b><small>Local workspace</small></span><button onClick={()=>go("profile")} aria-label="Open profile settings"><Settings size={14}/></button></div>
+          <div className="user"><span className="avatar user-avatar"><UserRound size={16}/></span><span><b>{profile.name||"Candidate profile"}</b><small>Local workspace</small></span><button onClick={()=>go("profile")} aria-label="Open profile settings"><Settings size={14}/></button></div>
         </div>
       </aside>
       <div className="main">
         <header className="topbar">
           <div className="top-left"><button className="btn mobile-menu" onClick={()=>setMobile((value)=>!value)}><Menu size={16}/></button><span className="eyebrow">INDIA STARTUP NETWORK</span><span className="pill pill-blue">32 SOURCE-LINKED FOUNDERS</span></div>
-          <div className="topbar-right"><span className="top-note">Relevance before outreach.</span><button className="topbar-profile" onClick={()=>go("profile")}><span className="avatar">{profile.name?profile.name.split(/\s+/).slice(0,2).map((part)=>part[0]).join("").toUpperCase():"?"}</span><span>{profile.name||"Your profile"}</span></button></div>
+          <div className="topbar-right"><span className="top-note">Relevance before outreach.</span><button className="topbar-profile" onClick={()=>go("profile")}><span className="avatar user-avatar"><UserRound size={16}/></span><span>{profile.name||"Your profile"}</span></button></div>
         </header>
         {mobile&&<div className="mobile-nav">{NAV.map((item)=><button className={page===item.id?"active":""} key={item.id} onClick={()=>go(item.id)}><item.icon size={17}/>{item.label.split(" ")[0]}</button>)}</div>}
         <main className="content">
