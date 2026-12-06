@@ -318,7 +318,7 @@ export default function WorkspaceShell({founders}:Props) {
         {mobile&&<div className="mobile-nav">{NAV.map((item)=><button className={page===item.id?"active":""} key={item.id} onClick={()=>go(item.id)}><item.icon size={17}/>{item.label.split(" ")[0]}</button>)}</div>}
         <main className="content">
           {page==="overview"&&<OverviewView matches={matches} drafts={drafts} founderName={founderName} profile={profile} onNavigate={go} onOpenDraft={(draft)=>{setEditing(draft);setPage("outreach");setMobile(false);}} onOpenFounder={setSelected}/>}
-          {page==="discover"&&<DiscoverView matches={matches} savedIds={savedIds} onOpenFounder={setSelected} onToggleSaved={toggleSaved} onExport={exportCsv}/>}
+          {page==="discover"&&<DiscoverView matches={matches} savedIds={savedIds} onOpenFounder={setSelected} onDraftEmail={createDraft} onToggleSaved={toggleSaved} onExport={exportCsv}/>}
           {page==="outreach"&&(editing
             ?<EmailEditor founder={founderById(editing.founderId)??founders[0]} draft={editing} onChange={updateEditing} onSave={saveDraft} onBack={()=>saveDraft(editing)} onDelete={()=>{setDrafts((items)=>items.filter((item)=>item.id!==editing.id));setEditing(null);notify("Draft deleted.");}} onTested={onSandboxTest}/>
             :<OutreachView drafts={drafts} founderName={founderName} onEdit={setEditing} onStatus={updateStatus} onDiscover={()=>go("discover")}/>

@@ -278,3 +278,42 @@ h1,.page-title{font:400 34px/1.08 Georgia,"Times New Roman",serif;letter-spacing
 .reset-local:hover{background:#fbf4f3;border-color:#f0e2e0;color:#954f49}
 .reset-local:focus-visible{outline:2px solid #9a7775;outline-offset:2px}
 @media(max-width:760px){.profile-utility{justify-content:flex-start;margin:10px 0 90px}.reset-local{min-height:27px;padding:5px 8px}}
+
+
+/* Resume and discovery refinement */
+button.match-row{
+  width:100%;
+  border:0;
+  border-top:1px solid #edf0f5;
+  text-align:left;
+  font:inherit;
+  background:transparent;
+}
+.match-name{flex:1;min-width:0}
+.stats.compact{grid-template-columns:repeat(6,minmax(0,1fr))}
+.user-avatar{display:grid;place-items:center;background:#eaf0ff;color:#3156c6}
+.brand-mark svg{display:block}
+.dropzone{height:218px;gap:10px;border-color:#c2cbea;background:#fafbff}
+.dropzone:hover,.dropzone.is-dragging{background:#f0f3ff;border-color:#7188df}
+.founder-card{display:flex;flex-direction:column}
+.founder-card-open{flex:1;padding:15px 17px 12px}
+.founder-card-top .avatar{width:35px;height:35px}
+.founder-fit-pill{display:inline-flex;align-items:baseline;gap:5px;background:#edf1ff;color:#3156c6;border:1px solid #e1e7ff;border-radius:9px;padding:5px 8px}
+.founder-fit-pill b{font:700 18px Georgia,serif}
+.founder-fit-pill small{font-size:8px;letter-spacing:1px;color:#8492b0}
+.founder-identity{margin:10px 0 5px}
+.founder-identity h2{font-size:19px}
+.founder-meta{margin:8px 0;gap:6px}
+.founder-description{min-height:0;margin:8px 0 10px}
+.founder-card-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #edf0f4;padding:9px 13px 11px 17px;margin-top:auto}
+.founder-card-footer-actions{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.founder-card-footer .save-indicator{width:30px;height:30px;display:grid;place-items:center;border:1px solid #e7ebf3;border-radius:8px;background:#fff}
+.btn-draft-card{padding:7px 10px;font-size:10px;white-space:nowrap}
+@media(max-width:1000px){
+  .stats.compact{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:760px){
+  .stats.compact{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .founder-card-footer{flex-wrap:wrap}
+  .founder-card-footer-actions{margin-left:auto}
+}

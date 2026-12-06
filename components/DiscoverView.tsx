@@ -1,10 +1,10 @@
 "use client";
 
-import {Bookmark,Download,Filter,Search,SlidersHorizontal,ArrowUpRight,MapPin} from "lucide-react";
+import {Bookmark,Download,Filter,Search,SlidersHorizontal,ArrowUpRight,MapPin,Mail} from "lucide-react";
 import {useMemo,useState} from "react";
 import type {FounderMatch} from "@/lib/types";
 
-interface Props {matches:FounderMatch[];savedIds:string[];onOpenFounder:(match:FounderMatch)=>void;onToggleSaved:(id:string)=>void;onExport:()=>void;}
+interface Props {matches:FounderMatch[];savedIds:string[];onOpenFounder:(match:FounderMatch)=>void;onDraftEmail:(match:FounderMatch)=>void;onToggleSaved:(id:string)=>void;onExport:()=>void;}
 
 export default function DiscoverView({matches,savedIds,onOpenFounder,onToggleSaved,onExport}:Props) {
   const [query,setQuery] = useState("");
@@ -40,14 +40,20 @@ export default function DiscoverView({matches,savedIds,onOpenFounder,onToggleSav
           const isSaved=savedIds.includes(founder.id);
           return <article className="founder-card" key={founder.id}>
             <button className="founder-card-open" onClick={()=>onOpenFounder(match)} aria-label={"Open "+founder.founderName+" profile"}>
-              <div className="founder-card-top"><span className="avatar">{founder.founderName.split(/\s+/).slice(0,2).map((part)=>part[0]).join("").toUpperCase()}</span><span className="founder-fit"><b>{match.score}</b><small>FIT</small></span></div>
+              <div className="founder-card-top"><span className="avatar">{founder.founderName.split(/\s+/).slice(0,2).map((part)=>part[0]).join("").toUpperCase()}</span><span className="founder-fit-pill"><b>{match.score}</b><small>FIT</small></span></div>
               <div className="founder-identity"><h2>{founder.founderName}</h2><p>{founder.designation}</p></div>
               <div className="founder-company">{founder.startup}<ArrowUpRight size={13}/></div>
               <div className="founder-meta"><span>{founder.sector}</span><span><MapPin size={11}/>{founder.city}</span><span>{founder.stage}</span></div>
               <p className="founder-description">{founder.about}</p>
               <div className="founder-reasons"><span className="eyebrow">WHY IT MAY FIT</span><div className="tags">{match.reasons.length?match.reasons.slice(0,3).map((reason)=><span className="tag" key={reason}>{reason}</span>):<span className="muted">No direct profile overlap detected yet.</span>}</div></div>
             </button>
-            <div className="founder-card-footer"><span className={"pill "+(founder.email?"pill-amber":"")}>{founder.email?"Public contact · untested":"No public email listed"}</span><button className={"save-indicator "+(isSaved?"saved":"")} aria-label={isSaved?"Remove from saved":"Save founder"} onClick={()=>onToggleSaved(founder.id)}><Bookmark size={16} fill={isSaved?"currentColor":"none"}/></button></div>
+            <div className="founder-card-footer">
+              <span className={"pill "+(founder.email?"pill-amber":"")}>{founder.email?"Public contact, untested":"No public email listed"}</span>
+              <div className="founder-card-footer-actions">
+                <button className={"save-indicator "+(isSaved?"saved":"")} aria-label={isSaved?"Remove from saved":"Save founder"} onClick={()=>onToggleSaved(founder.id)}><Bookmark size={15} fill={isSaved?"currentColor":"none"}/></button>
+                <button className="btn btn-draft-card" onClick={()=>onDraftEmail(match)}><Mail size={13}/> Draft email</button>
+              </div>
+            </div>
           </article>;
         })}
       </div>
