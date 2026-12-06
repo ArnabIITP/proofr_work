@@ -1,7 +1,7 @@
 "use client";
 
 import {useEffect,useMemo,useState} from "react";
-import {Compass,FileText,Inbox,LayoutDashboard,Menu,Settings,ShieldCheck,Target,Users} from "lucide-react";
+import {Compass,FileText,Inbox,LayoutDashboard,Menu,RotateCcw,Settings,ShieldCheck,Target,Users} from "lucide-react";
 import type {LucideIcon} from "lucide-react";
 import type {CandidateProfile,CvParseResult,Founder,FounderMatch,OutreachDraft} from "@/lib/types";
 import {composeEmail,profileReady} from "@/lib/compose";
@@ -280,11 +280,11 @@ export default function WorkspaceShell({founders}:Props) {
           )}
           {page==="profile"&&<ProfileView profile={profile} onChange={setProfile} error={profileError} onClearError={()=>setProfileError("")} onLoadSample={loadSample} onContinue={()=>{setOnboardingComplete(true);setPage("overview");setCvPreview(null);notify("Profile reviewed and saved.");}} initialPreview={cvPreview}/>}
           {page==="methodology"&&<MethodologyView founderCount={founders.length} ugcCount={founders.filter((founder)=>founder.sourceUrl.includes("ugc.gov.in")).length} ycCount={founders.filter((founder)=>founder.sourceUrl.includes("ycombinator.com")).length}/>}
+          {page==="profile"&&<div className="profile-utility"><button type="button" className="reset-local" title="Clear profile, saved founders and drafts from this browser" onClick={()=>{if(window.confirm("This clears your profile, saved founders and outreach drafts from this browser. Continue?"))reset();}}><RotateCcw size={12}/> Reset local demo</button></div>}
         </main>
       </div>
       {selected&&<FounderModal match={selected} saved={savedIds.includes(selected.founder.id)} onClose={()=>setSelected(null)} onToggleSaved={()=>toggleSaved(selected.founder.id)} onDraft={()=>createDraft(selected)}/>}
       {toast&&<div className="toast" role="status">{toast}</div>}
-      {page==="profile"&&<button className="reset-local" onClick={reset}>Reset this browser's demo data</button>}
     </div>
   );
 }
