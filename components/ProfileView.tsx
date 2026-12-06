@@ -15,7 +15,7 @@ interface Props {
   initialPreview?:CvParseResult|null;
 }
 
-type TextField = "name"|"headline"|"summary"|"email"|"phone"|"linkedinUrl"|"githubUrl"|"websiteUrl"|"education"|"experience"|"location";
+type TextField = "name"|"headline"|"summary"|"email"|"phone"|"linkedinUrl"|"githubUrl"|"websiteUrl"|"currentRole"|"education"|"experience"|"location";
 type TagField = "skills"|"interests"|"preferredSectors"|"preferredStages";
 
 async function parseResume(file:File):Promise<CvParseResult> {
@@ -101,6 +101,19 @@ export default function ProfileView({profile,onChange,error,onClearError,onLoadS
     onChange({...profile,experienceEntries,experience:experienceEntries.map((entry)=>[entry.role,entry.organization,entry.startDate,entry.endDate,entry.description].filter(Boolean).join(" — ")).join("; "),currentRole:experienceEntries.find((entry)=>entry.current)?.role||""});
   }
 
+  function updateProject(index:number,key:"name"|"description",value:string) {
+    const projects=profile.projects.map((project,i)=>i===index?{...project,[key]:value}:project);
+    onChange({...profile,projects});
+  }
+
+  function addProject() {
+    onChange({...profile,projects:[...profile.projects,{id:crypto.randomUUID(),name:"",description:""}]});
+  }
+
+  function removeProject(index:number) {
+    onChange({...profile,projects:profile.projects.filter((_,i)=>i!==index)});
+  }
+
   function addEducation() {
     const entry:EducationEntry={id:crypto.randomUUID(),degree:"",institution:"",startDate:"",endDate:"",details:""};
     onChange({...profile,educationEntries:[...profile.educationEntries,entry]});
@@ -124,6 +137,7 @@ export default function ProfileView({profile,onChange,error,onClearError,onLoadS
   const fields:Array<{key:TextField;label:string;hint:string;kind?:"email"|"tel"|"url";multiline?:boolean}> = [
     {key:"name",label:"Full name",hint:"Your name"},
     {key:"headline",label:"Professional headline",hint:"e.g. Undergraduate researcher · Computer Science & Data Analytics"},
+    {key:"currentRole",label:"Current role",hint:"e.g. Research Intern · TU Darmstadt"},
     {key:"email",label:"Email address",hint:"name@example.com",kind:"email"},
     {key:"phone",label:"Phone",hint:"Optional",kind:"tel"},
     {key:"linkedinUrl",label:"LinkedIn",hint:"https://linkedin.com/in/…",kind:"url"},
@@ -183,8 +197,12 @@ export default function ProfileView({profile,onChange,error,onClearError,onLoadS
           </div>):<div className="empty-inline">No experience has been added yet. Include projects, internships or research roles.</div>}
 
           <div className="form-section-divider"/>
-          <div className="section-heading"><div><span>04</span><div><b>Selected projects</b><small>Relevant things you have built or researched</small></div></div></div>
-          {profile.projects.length?<div className="project-summary-list">{profile.projects.map((project)=><div key={project.id}><b>{project.name}</b><p>{project.description}</p></div>)}</div>:<p className="small">No projects were confidently extracted. Add project details to your profile summary or experience.</p>}
+          <div className="section-heading"><div><span>04</span><div><b>Selected projects</b><small>Relevant things you have built or researched</small></div></div><button className="btn" onClick={addProject}><Plus size={13}/> Add project</button></div>
+          {profile.projects.length?<div className="project-summary-list">{profile.projects.map((project,index)=><div key={project.id}>
+            <div className="entry-card-head"><b>Project {index+1}</b><button className="icon-text-danger" onClick={()=>removeProject(index)}><Trash2 size={13}/> Remove</button></div>
+            <div className="field"><label>Project name</label><input className="input" value={project.name} onChange={(event)=>updateProject(index,"name",event.target.value)}/></div>
+            <div className="field"><label>What did you build or research?</label><textarea className="input" rows={3} value={project.description} onChange={(event)=>updateProject(index,"description",event.target.value)}/></div>
+          </div>)}</div>:<div className="empty-inline">No projects were confidently extracted. Add a project or describe it in your experience.</div>}
 
           <div className="form-section-divider"/>
           <div className="section-heading"><div><span>05</span><div><b>Skills and interests</b><small>Used to calculate and explain founder fit</small></div></div></div>
