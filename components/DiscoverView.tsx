@@ -6,7 +6,7 @@ import type {FounderMatch} from "@/lib/types";
 
 interface Props {matches:FounderMatch[];savedIds:string[];onOpenFounder:(match:FounderMatch)=>void;onDraftEmail:(match:FounderMatch)=>void;onToggleSaved:(id:string)=>void;onExport:()=>void;}
 
-export default function DiscoverView({matches,savedIds,onOpenFounder,onToggleSaved,onExport}:Props) {
+export default function DiscoverView({matches,savedIds,onOpenFounder,onDraftEmail,onToggleSaved,onExport}:Props) {
   const [query,setQuery] = useState("");
   const [sector,setSector] = useState("All sectors");
   const [minimum,setMinimum] = useState(0);
