@@ -17,9 +17,11 @@ const founder:Founder={
  acceleratorBatch:"",mxStatus:"not-checked",mxProvider:"",mxCheckedAt:null
 };
 const profile:CandidateProfile={
- name:"Test Candidate",headline:"Computer science student building machine learning products",
+ name:"Test Candidate",headline:"Computer science student building machine learning products",summary:"",
+ email:"",phone:"",linkedinUrl:"",githubUrl:"",websiteUrl:"",currentRole:"",
  education:"BS Computer Science at Example University",
  experience:"Built a Python data pipeline and researched aerospace telemetry",
+ educationEntries:[],experienceEntries:[],projects:[],
  skills:["Python","Machine Learning","React"],interests:["Space technology","AI"],
  preferredSectors:["Aerospace"],preferredStages:["Seed"],location:"India"
 };
